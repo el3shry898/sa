@@ -1,6 +1,6 @@
 // لوحة تحكم الأدمن: نظرة عامة، طلبات، فرص، مستخدمين، عروض تبادل، رسائل
 const TABS = ['overview', 'requests', 'opportunities', 'users', 'exchange', 'messages'];
-const STATUSES = ['pending', 'verified', 'rejected', 'approved', 'declined'];
+const STATUSES = ['pending', 'visited', 'approved', 'declined'];
 const $ = (id) => document.getElementById(id);
 let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 let editing = null;      // الفرصة اللي بتتعدّل دلوقتي
@@ -18,16 +18,25 @@ const delBtn = (act, id) => btn(act, id, t('common.delete'), 'danger');
 
 const VIEWS = {
   async overview(s) {
-    const keys = ['students', 'sponsors', 'investigators', 'opportunities', 'requests', 'pending', 'approved', 'offers', 'messages', 'unread'];
+    const keys = ['students', 'sponsors', 'investigators', 'opportunities', 'requests', 'pending', 'visited', 'approved', 'offers', 'messages', 'unread'];
     return `<div class="panel"><h2>${t('dash.stats')}</h2><div class="stats">${keys.map((k) => `<div class="stat"><b>${s[k] ?? 0}</b><span>${t('stat.' + k)}</span></div>`).join('')}</div></div>`;
   },
 
   async requests() {
     const rows = await api('/api/admin/requests');
-    return `<div class="panel"><h2>${t('adm.tab.requests')}</h2>` + table([t('dash.studentCol'), t('nav.opps'), t('dash.docs'), t('common.date'), t('common.status'), ''],
-      rows.map((r) => `<tr><td>${esc(r.full_name || r.student_name)}${r.birth_date ? `<br><small class="muted">${esc(r.birth_date)}</small>` : ''}</td><td>${esc(pick(r, 'title'))}</td><td>${docLinks(r.docs)}</td><td>${fmtDate(r.created_at)}</td>
-        <td>${badge(r.status)}<br><select class="sm" data-act="status" data-id="${r.id}">${STATUSES.map((x) => `<option value="${x}" ${x === r.status ? 'selected' : ''}>${t('status.' + x)}</option>`).join('')}</select></td>
-        <td>${delBtn('del-req', r.id)}</td></tr>`)) + '</div>';
+    return `<div class="panel"><h2>${t('adm.tab.requests')}</h2>` + table([t('dash.studentCol'), t('nav.opps'), t('dash.docs'), t('dash.visitCol'), t('common.date'), t('common.status'), ''],
+      rows.map((r) => {
+        const visit = r.visit_date
+          ? `${esc(r.visit_date)}<br><small class="muted">${esc(r.notes || '')}</small>${r.investigator_name ? `<br><small class="muted">${esc(r.investigator_name)}</small>` : ''}${r.visit_doc_id ? `<br><a class="ulink" href="api/index.php/visit-documents/${r.visit_doc_id}" target="_blank" rel="noopener">${t('dash.openDoc')}</a>` : ''}`
+          : `<span class="muted">${t('dash.awaitVisit')}</span>`;
+        const statuses = STATUSES.includes(r.status) ? STATUSES : STATUSES.concat([r.status]);
+        const decide = (r.status === 'visited' || r.status === 'pending')
+          ? `<div class="row-actions"><button class="btn primary sm" data-act="decide" data-id="${r.id}" data-r="approved">${t('dash.approve')}</button><button class="btn danger sm" data-act="decide" data-id="${r.id}" data-r="declined">${t('dash.decline')}</button></div>`
+          : '';
+        return `<tr><td>${esc(r.full_name || r.student_name)}${r.birth_date ? `<br><small class="muted">${esc(r.birth_date)}</small>` : ''}</td><td>${esc(pick(r, 'title'))}</td><td>${docLinks(r.docs)}</td><td>${visit}</td><td>${fmtDate(r.created_at)}</td>
+          <td>${badge(r.status)}<br><select class="sm" data-act="status" data-id="${r.id}">${statuses.map((x) => `<option value="${x}" ${x === r.status ? 'selected' : ''}>${t('status.' + x)}</option>`).join('')}</select></td>
+          <td>${decide}${delBtn('del-req', r.id)}</td></tr>`;
+      })) + '</div>';
   },
 
   async opportunities() {
@@ -76,7 +85,7 @@ async function render(noteKey) {
   try { stats = await api('/api/admin/stats'); }
   catch (e) { if (e.key === 'login_required' || e.key === 'forbidden') { location.href = 'login.html'; return; } }
   $('tabs').innerHTML = TABS.map((k) => {
-    const n = k === 'messages' ? stats.unread : k === 'requests' ? stats.pending : 0;
+    const n = k === 'messages' ? stats.unread : k === 'requests' ? (stats.visited || 0) : 0;
     return `<button class="tab ${k === tab ? 'active' : ''}" data-tab="${k}"><span>${t('adm.tab.' + k)}</span>${n ? `<span class="count">${n}</span>` : ''}</button>`;
   }).join('');
   try { $('panel').innerHTML = await VIEWS[tab](stats); }
@@ -89,6 +98,7 @@ async function act(el) {
   const sure = () => confirm(t('adm.confirmDel'));
   try {
     if (a === 'status') await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.value });
+    else if (a === 'decide') await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.dataset.r });
     else if (a === 'role') await api(`/api/admin/users/${id}`, 'POST', { role: el.value });
     else if (a === 'reset-pw') { const pw = prompt(t('adm.newPw')); if (!pw) return; await api(`/api/admin/users/${id}`, 'POST', { password: pw }); }
     else if (a === 'del-user') { if (!sure()) return; await api(`/api/admin/users/${id}`, 'DELETE'); }

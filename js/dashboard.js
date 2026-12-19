@@ -30,25 +30,39 @@ const VIEWS = {
       `<p><a class="btn primary" href="opportunities.html">${t('dash.browse')}</a></p></section>`;
   },
 
-  // ----- المستعلم الميداني -----
+  // ----- المستعلم الميداني: يسجل الزيارة فقط، والقرار للإدارة -----
   async investigator() {
     const rows = await api('/api/investigator/requests');
-    return head('dash.investigator') + `<section class="panel"><h2>${t('dash.toVerify')}</h2>` +
-      table([t('dash.studentCol'), t('nav.opps'), t('dash.reason'), t('dash.docs'), t('common.status'), t('common.notes')],
-        rows.map((r) => `<tr><td>${personCell(r)}</td><td>${esc(pick(r, 'title'))}</td><td>${esc(r.note || '')}</td><td>${docLinks(r.docs)}</td><td>${badge(r.status)}</td>
-          <td>${r.status === 'pending'
-            ? `<input class="note" id="n${r.id}" placeholder="${t('dash.verifyNotes')}"><div class="row-actions"><button class="btn primary sm" data-act="verify" data-id="${r.id}" data-r="verified">${t('dash.verify')}</button><button class="btn danger sm" data-act="verify" data-id="${r.id}" data-r="rejected">${t('dash.reject')}</button></div>`
-            : esc(r.notes || '')}</td></tr>`)) + `</section>`;
+    const pending = rows.filter((r) => r.status === 'pending');
+    const done = rows.filter((r) => r.status !== 'pending');
+    const today = new Date().toISOString().slice(0, 10);
+    const opts = pending.map((r) => `<option value="${r.id}">#${r.id} — ${esc(r.full_name || r.student_name)} — ${esc(pick(r, 'title'))}</option>`).join('');
+    return head('dash.investigator') +
+      `<section class="panel"><h2>${t('dash.toVerify')}</h2>` +
+      table([t('dash.studentCol'), t('nav.opps'), t('dash.reason'), t('dash.docs')],
+        pending.map((r) => `<tr><td>${personCell(r)}</td><td>${esc(pick(r, 'title'))}</td><td>${esc(r.note || '')}</td><td>${docLinks(r.docs)}</td></tr>`)) +
+      `</section>` +
+      `<section class="panel"><h2>${t('dash.visitForm')}</h2>` +
+      (pending.length
+        ? `<form id="visit-form" class="stack">
+        <label>${t('dash.pickRequest')}<select id="v-req">${opts}</select></label>
+        <div class="grid2"><label>${t('dash.visitDate')}<input id="v-date" type="date" value="${today}"></label>
+        <label>${t('dash.visitDoc')}<input id="v-doc" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label></div>
+        <label>${t('dash.visitNotes')}<textarea id="v-notes" rows="3"></textarea></label>
+        <button class="btn primary">${t('dash.saveVisit')}</button><p class="msg" id="msg" hidden></p></form>`
+        : `<p class="muted">${t('dash.noPending')}</p>`) +
+      `</section>` +
+      `<section class="panel"><h2>${t('dash.myVisits')}</h2>` +
+      table([t('dash.studentCol'), t('nav.opps'), t('dash.visitDate'), t('dash.notes'), t('dash.visitDoc'), t('common.status')],
+        done.map((r) => `<tr><td>${personCell(r)}</td><td>${esc(pick(r, 'title'))}</td><td>${esc(r.visit_date || '')}</td><td>${esc(r.notes || '')}</td>
+          <td>${r.has_doc ? `<a class="ulink" href="api/index.php/visit-documents/${r.visit_id}" target="_blank" rel="noopener">${t('dash.openDoc')}</a>` : `<span class="muted">${t('dash.noDocs')}</span>`}</td><td>${badge(r.status)}</td></tr>`)) +
+      `</section>`;
   },
 
-  // ----- الجهة الداعمة -----
+  // ----- الجهة الداعمة: تضيف الفرص فقط، والقرار للإدارة -----
   async sponsor() {
-    const [reqs, opps] = await Promise.all([api('/api/sponsor/requests'), api('/api/sponsor/opportunities')]);
+    const opps = await api('/api/sponsor/opportunities');
     return head('dash.sponsor') +
-      `<section class="panel"><h2>${t('dash.toDecide')}</h2>` +
-      table([t('dash.studentCol'), t('nav.opps'), t('dash.reason'), t('dash.docs'), t('common.status'), ''],
-        reqs.map((r) => `<tr><td>${personCell(r)}</td><td>${esc(pick(r, 'title'))}</td><td>${esc(r.note || '')}<br><small class="muted">${esc(r.notes || '')}</small></td><td>${docLinks(r.docs)}</td><td>${badge(r.status)}</td>
-          <td>${r.status === 'verified' ? `<div class="row-actions"><button class="btn primary sm" data-act="decide" data-id="${r.id}" data-r="approved">${t('dash.approve')}</button><button class="btn danger sm" data-act="decide" data-id="${r.id}" data-r="declined">${t('dash.decline')}</button></div>` : ''}</td></tr>`)) + `</section>` +
       `<section class="panel"><h2>${t('dash.myOpps')}</h2>` +
       table([t('common.name'), t('common.type'), t('common.gov')], opps.map((o) => `<tr><td>${esc(pick(o, 'title'))}</td><td>${t('type.' + o.type)}</td><td>${govName(o.governorate)}</td></tr>`)) + `</section>` +
       `<section class="panel"><h2>${t('dash.newOpp')}</h2><form id="opp-form" class="stack">
@@ -86,8 +100,6 @@ D.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   try {
     if (b.dataset.act === 'notif-read') { await api('/api/notifications/read', 'POST'); render(); return; }
-    if (b.dataset.act === 'verify') await api(`/api/requests/${b.dataset.id}/verify`, 'POST', { result: b.dataset.r, notes: document.getElementById('n' + b.dataset.id).value });
-    if (b.dataset.act === 'decide') await api(`/api/requests/${b.dataset.id}/decision`, 'POST', { decision: b.dataset.r });
     render();
   } catch (er) { alert(t('err.' + (er.key || 'server'))); }
 });
@@ -100,6 +112,15 @@ D.addEventListener('submit', async (e) => {
     if (e.target.id === 'opp-form') {
       await api('/api/opportunities', 'POST', { title_ar: v('t-ar'), title_en: v('t-en'), type: v('t-type'), governorate: v('t-gov'), desc_ar: v('d-ar'), desc_en: v('d-en') });
       await render(); showMsg(document.getElementById('msg'), 'dash.oppAdded', true);
+    }
+    if (e.target.id === 'visit-form') {
+      const fd = new FormData();
+      fd.append('visit_date', v('v-date'));
+      fd.append('notes', v('v-notes'));
+      const file = document.getElementById('v-doc').files[0];
+      if (file) fd.append('documents[]', file);
+      await apiForm(`/api/requests/${v('v-req')}/visit`, fd);
+      await render(); showMsg(document.getElementById('msg'), 'dash.visitSaved', true);
     }
     if (e.target.id === 'user-form') {
       await api('/api/admin/users', 'POST', { name: v('u-name'), email: v('u-email'), password: v('u-pass'), role: v('u-role') });
