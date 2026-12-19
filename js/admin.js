@@ -31,10 +31,11 @@ const VIEWS = {
           : `<span class="muted">${t('dash.awaitVisit')}</span>`;
         const statuses = STATUSES.includes(r.status) ? STATUSES : STATUSES.concat([r.status]);
         const decide = (r.status === 'visited' || r.status === 'pending')
-          ? `<input class="note" id="dn${r.id}" placeholder="${t('adm.reasonPlaceholder')}"><div class="row-actions"><button class="btn primary sm" data-act="decide" data-id="${r.id}" data-r="approved">${t('dash.approve')}</button><button class="btn danger sm" data-act="decide" data-id="${r.id}" data-r="declined">${t('dash.decline')}</button></div>`
-          : (r.decision_note ? `<small class="muted">${esc(r.decision_note)}</small>` : '');
+          ? `<div class="row-actions"><button class="btn primary sm" data-act="decide" data-id="${r.id}" data-r="approved">${t('dash.approve')}</button><button class="btn danger sm" data-act="decide" data-id="${r.id}" data-r="declined">${t('dash.decline')}</button></div>`
+          : '';
+        const noteText = r.decision_note ? `<div><small class="muted">${t('notif.reason')} ${esc(r.decision_note)}</small></div>` : '';
         return `<tr><td>${esc(r.full_name || r.student_name)}${r.birth_date ? `<br><small class="muted">${esc(r.birth_date)}</small>` : ''}</td><td>${esc(pick(r, 'title'))}</td><td>${docLinks(r.docs)}</td><td>${visit}</td><td>${fmtDate(r.created_at)}</td>
-          <td>${badge(r.status)}<br><select class="sm" data-act="status" data-id="${r.id}">${statuses.map((x) => `<option value="${x}" ${x === r.status ? 'selected' : ''}>${t('status.' + x)}</option>`).join('')}</select></td>
+          <td>${badge(r.status)}<br><select class="sm" data-act="status" data-id="${r.id}" data-cur="${r.status}">${statuses.map((x) => `<option value="${x}" ${x === r.status ? 'selected' : ''}>${t('status.' + x)}</option>`).join('')}</select>${noteText}</td>
           <td>${decide}${delBtn('del-req', r.id)}</td></tr>`;
       })) + '</div>';
   },
@@ -93,16 +94,50 @@ async function render(noteKey) {
   if (noteKey) { $('panel').insertAdjacentHTML('afterbegin', `<p class="msg ok" id="flash">${t(noteKey)}</p>`); setTimeout(() => { const f = $('flash'); if (f) f.remove(); }, 3000); }
 }
 
+// نافذة سبب الرفض
+function reasonDialog(onSubmit, onCancel) {
+  const old = document.getElementById('reason-modal');
+  if (old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'reason-modal';
+  wrap.setAttribute('style', 'position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:1rem');
+  wrap.innerHTML = `<form class="card" id="reason-form" style="max-width:520px;width:100%;display:block">
+    <h2>${t('adm.reasonTitle')}</h2>
+    <p class="muted">${t('adm.reasonHint')}</p>
+    <label><span>${t('adm.reasonLabel')}</span><textarea id="rd-note" rows="3"></textarea></label>
+    <p class="msg err" id="rd-msg" hidden></p>
+    <div class="row-actions"><button class="btn primary" type="submit">${t('adm.reasonSend')}</button><button class="btn" type="button" id="rd-cancel">${t('common.cancel')}</button></div>
+  </form>`;
+  document.body.appendChild(wrap);
+  const close = () => wrap.remove();
+  wrap.querySelector('#rd-cancel').onclick = () => { close(); if (onCancel) onCancel(); };
+  wrap.querySelector('#reason-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const note = wrap.querySelector('#rd-note').value.trim();
+    const msg = wrap.querySelector('#rd-msg');
+    if (note.length < 5) { msg.textContent = t('adm.reasonRequired'); msg.hidden = false; return; }
+    try { await onSubmit(note); close(); render('adm.saved'); }
+    catch (er) { msg.textContent = t('err.' + (er.key || 'server')); msg.hidden = false; }
+  };
+  setTimeout(() => { const ta = wrap.querySelector('#rd-note'); if (ta) ta.focus(); }, 50);
+}
+
 async function act(el) {
   const id = el.dataset.id, a = el.dataset.act;
   const sure = () => confirm(t('adm.confirmDel'));
   try {
-    if (a === 'status') await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.value, note: (document.getElementById('dn' + id) || {}).value || '' });
+    if (a === 'status') {
+      const st = el.value, cur = el.dataset.cur || '';
+      if (st === 'declined' || st === 'rejected') {
+        reasonDialog(async (note) => { await api(`/api/admin/requests/${id}/status`, 'POST', { status: st, note: note }); }, () => { el.value = cur; });
+        return;
+      }
+      await api(`/api/admin/requests/${id}/status`, 'POST', { status: st });
+    }
     else if (a === 'decide') {
-      const noteEl = document.getElementById('dn' + id);
-      const note = noteEl ? noteEl.value : '';
-      if (el.dataset.r !== 'approved' && String(note).trim().length < 5) { alert(t('adm.reasonRequired')); if (noteEl) noteEl.focus(); return; }
-      await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.dataset.r, note: note });
+      if (el.dataset.r === 'approved') { await api(`/api/admin/requests/${id}/status`, 'POST', { status: 'approved' }); render('adm.saved'); return; }
+      reasonDialog(async (note) => { await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.dataset.r, note: note }); });
+      return;
     }
     else if (a === 'role') await api(`/api/admin/users/${id}`, 'POST', { role: el.value });
     else if (a === 'reset-pw') { const pw = prompt(t('adm.newPw')); if (!pw) return; await api(`/api/admin/users/${id}`, 'POST', { password: pw }); }

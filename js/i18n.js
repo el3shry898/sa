@@ -85,7 +85,7 @@ const DICT = {
     'dash.stats':'نظرة عامة','dash.users':'المستخدمون','dash.requests':'كل الطلبات','dash.messages':'رسائل التواصل','dash.newUser':'إضافة مستخدم',
     'dash.password':'كلمة المرور','dash.userAdded':'تمت إضافة المستخدم.','dash.done':'تم.',
     'stat.students':'طلاب','stat.sponsors':'جهات داعمة','stat.investigators':'مستعلمون','stat.opportunities':'فرص دعم','stat.requests':'طلبات','stat.pending':'قيد المراجعة','stat.visited':'تمت زيارتها','stat.approved':'تمت الموافقة','stat.messages':'رسائل',
-    'brand.name':'سَنَد','adm.title':'لوحة تحكم الإدارة','adm.tab.overview':'نظرة عامة','adm.tab.requests':'الطلبات','adm.tab.opportunities':'فرص الدعم','adm.tab.users':'المستخدمون','adm.tab.exchange':'عروض التبادل','adm.tab.messages':'الرسائل','adm.edit':'تعديل','adm.cancel':'إلغاء','adm.update':'حفظ التعديل','adm.editOpp':'تعديل فرصة دعم','adm.resetPw':'كلمة مرور جديدة','adm.newPw':'اكتب كلمة المرور الجديدة (٨ أحرف على الأقل):','adm.confirmDel':'متأكد من الحذف؟ مش هينفع تتراجع.','adm.markRead':'تمت القراءة','adm.unread':'جديدة','adm.owner':'صاحب العرض','adm.saved':'تم الحفظ.','adm.deleted':'تم الحذف.','adm.reasonPlaceholder':'سبب الرفض (مطلوب عند الرفض)','adm.reasonRequired':'اكتب سبب الرفض الأول.','err.in_use':'المستخدم ده له عمليات تحقق مسجلة، مينفعش يتحذف.','err.self_demote':'مينفعش تغيّر دور حسابك إنت.','err.self_delete':'مينفعش تحذف حسابك.','stat.unread':'رسائل جديدة','stat.offers':'عروض تبادل',
+    'brand.name':'سَنَد','adm.title':'لوحة تحكم الإدارة','adm.tab.overview':'نظرة عامة','adm.tab.requests':'الطلبات','adm.tab.opportunities':'فرص الدعم','adm.tab.users':'المستخدمون','adm.tab.exchange':'عروض التبادل','adm.tab.messages':'الرسائل','adm.edit':'تعديل','adm.cancel':'إلغاء','adm.update':'حفظ التعديل','adm.editOpp':'تعديل فرصة دعم','adm.resetPw':'كلمة مرور جديدة','adm.newPw':'اكتب كلمة المرور الجديدة (٨ أحرف على الأقل):','adm.confirmDel':'متأكد من الحذف؟ مش هينفع تتراجع.','adm.markRead':'تمت القراءة','adm.unread':'جديدة','adm.owner':'صاحب العرض','adm.saved':'تم الحفظ.','adm.deleted':'تم الحذف.','adm.reasonTitle':'سبب الرفض','adm.reasonHint':'السبب بيوصل للطالب في إشعاره وعلى طلبه.','adm.reasonLabel':'السبب','adm.reasonSend':'تأكيد الرفض','adm.reasonRequired':'اكتب سبب الرفض (٥ أحرف على الأقل).','err.in_use':'المستخدم ده له عمليات تحقق مسجلة، مينفعش يتحذف.','err.self_demote':'مينفعش تغيّر دور حسابك إنت.','err.self_delete':'مينفعش تحذف حسابك.','stat.unread':'رسائل جديدة','stat.offers':'عروض تبادل',
   },
   en: {
     'nav.home':'Home','nav.about':'About','nav.opps':'Support','nav.exchange':'Book Exchange','nav.contact':'Contact',
@@ -161,13 +161,21 @@ const DICT = {
     'dash.stats':'Overview','dash.users':'Users','dash.requests':'All requests','dash.messages':'Contact messages','dash.newUser':'Add a user',
     'dash.password':'Password','dash.userAdded':'User added.','dash.done':'Done.',
     'stat.students':'Students','stat.sponsors':'Sponsors','stat.investigators':'Investigators','stat.opportunities':'Opportunities','stat.requests':'Requests','stat.pending':'Pending','stat.visited':'Visited','stat.approved':'Approved','stat.messages':'Messages',
-    'brand.name':'Sanad','adm.title':'Admin control panel','adm.tab.overview':'Overview','adm.tab.requests':'Requests','adm.tab.opportunities':'Opportunities','adm.tab.users':'Users','adm.tab.exchange':'Exchange offers','adm.tab.messages':'Messages','adm.edit':'Edit','adm.cancel':'Cancel','adm.update':'Save changes','adm.editOpp':'Edit support opportunity','adm.resetPw':'Reset password','adm.newPw':'Enter the new password (at least 8 characters):','adm.confirmDel':'Delete this item? This cannot be undone.','adm.markRead':'Mark as read','adm.unread':'New','adm.owner':'Owner','adm.saved':'Saved.','adm.deleted':'Deleted.','adm.reasonPlaceholder':'Rejection reason (required to reject)','adm.reasonRequired':'Write the rejection reason first.','err.in_use':'This user has recorded verifications and cannot be deleted.','err.self_demote':'You cannot change your own role.','err.self_delete':'You cannot delete your own account.','stat.unread':'New messages','stat.offers':'Exchange offers',
+    'brand.name':'Sanad','adm.title':'Admin control panel','adm.tab.overview':'Overview','adm.tab.requests':'Requests','adm.tab.opportunities':'Opportunities','adm.tab.users':'Users','adm.tab.exchange':'Exchange offers','adm.tab.messages':'Messages','adm.edit':'Edit','adm.cancel':'Cancel','adm.update':'Save changes','adm.editOpp':'Edit support opportunity','adm.resetPw':'Reset password','adm.newPw':'Enter the new password (at least 8 characters):','adm.confirmDel':'Delete this item? This cannot be undone.','adm.markRead':'Mark as read','adm.unread':'New','adm.owner':'Owner','adm.saved':'Saved.','adm.deleted':'Deleted.','adm.reasonTitle':'Rejection reason','adm.reasonHint':'The student sees this reason in their notification and on the request.','adm.reasonLabel':'Reason','adm.reasonSend':'Confirm rejection','adm.reasonRequired':'Write the rejection reason (at least 5 characters).','err.in_use':'This user has recorded verifications and cannot be deleted.','err.self_demote':'You cannot change your own role.','err.self_delete':'You cannot delete your own account.','stat.unread':'New messages','stat.offers':'Exchange offers',
   },
 };
 
 // ---------- المحرك ----------
 let LANG = localStorage.getItem('lang') || 'ar';
-function t(key) { return (DICT[LANG] && DICT[LANG][key]) || key; }
+function t(key) {
+  // مفتاح ناقص مايوصلش للمستخدم كنص خام
+  const dict = DICT[LANG] || {};
+  if (dict[key]) return dict[key];
+  if (DICT.en && DICT.en[key]) return DICT.en[key];
+  if (String(key).indexOf('err.') === 0) return LANG === 'ar' ? 'حصل خطأ، جرّب تاني.' : 'Something went wrong, try again.';
+  const tail = String(key).split('.').pop().replace(/_/g, ' ');
+  return tail.charAt(0).toUpperCase() + tail.slice(1);
+}
 function govName(key) { const g = GOVS.find((x) => x[0] === key); return g ? g[LANG === 'ar' ? 1 : 2] : key; }
 function pick(obj, field) { return obj[field + '_' + LANG] || obj[field + '_ar'] || ''; }
 function fmtDate(s) { return s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-GB') : ''; }
