@@ -18,7 +18,7 @@ const delBtn = (act, id) => btn(act, id, t('common.delete'), 'danger');
 
 const VIEWS = {
   async overview(s) {
-    const keys = ['students', 'sponsors', 'investigators', 'opportunities', 'requests', 'pending', 'visited', 'approved', 'offers', 'messages', 'unread'];
+    const keys = ['students', 'sponsors', 'investigators', 'opportunities', 'pendingOpps', 'requests', 'pending', 'visited', 'approved', 'offers', 'messages', 'unread'];
     return `<div class="panel"><h2>${t('dash.stats')}</h2><div class="stats">${keys.map((k) => `<div class="stat"><b>${s[k] ?? 0}</b><span>${t('stat.' + k)}</span></div>`).join('')}</div></div>`;
   },
 
@@ -50,9 +50,10 @@ const VIEWS = {
         <div class="grid2"><label>${t('dash.descAr')}<textarea id="d-ar" rows="3">${esc(e.desc_ar || '')}</textarea></label><label>${t('dash.descEn')}<textarea id="d-en" rows="3">${esc(e.desc_en || '')}</textarea></label></div>
         <button class="btn primary">${editing ? t('adm.update') : t('dash.addOpp')}</button>
         ${editing ? `<button type="button" class="btn" data-act="cancel-edit">${t('adm.cancel')}</button>` : ''}</form></div>` +
-      `<div class="panel"><h2>${t('adm.tab.opportunities')}</h2>` + table([t('common.name'), t('common.type'), t('common.gov'), t('common.sponsor'), ''],
+      `<div class="panel"><h2>${t('adm.tab.opportunities')}</h2>` + table([t('common.name'), t('common.type'), t('common.gov'), t('common.sponsor'), t('dash.oppStatus'), ''],
         oppCache.map((o) => `<tr><td>${esc(pick(o, 'title'))}</td><td>${t('type.' + o.type)}</td><td>${govName(o.governorate)}</td><td>${esc(o.sponsor_name || '—')}</td>
-          <td><div class="row-actions">${btn('edit-opp', o.id, t('adm.edit'))}${delBtn('del-opp', o.id)}</div></td></tr>`)) + '</div>';
+          <td><span class="badge ${o.status}">${t('opp.' + o.status)}</span></td>
+          <td><div class="row-actions">${o.status === 'pending' ? btn('opp-approve', o.id, t('adm.approveOpp'), 'primary') + btn('opp-reject', o.id, t('adm.rejectOpp'), 'danger') : ''}${btn('edit-opp', o.id, t('adm.edit'))}${delBtn('del-opp', o.id)}</div></td></tr>`)) + '</div>';
   },
 
   async users() {
@@ -147,6 +148,8 @@ async function act(el) {
     else if (a === 'del-offer') { if (!sure()) return; await api(`/api/exchange/${id}`, 'DELETE'); }
     else if (a === 'del-msg') { if (!sure()) return; await api(`/api/admin/messages/${id}`, 'DELETE'); }
     else if (a === 'read-msg') await api(`/api/admin/messages/${id}/read`, 'POST');
+    else if (a === 'opp-approve') await api(`/api/admin/opportunities/${id}/status`, 'POST', { status: 'approved' });
+    else if (a === 'opp-reject') await api(`/api/admin/opportunities/${id}/status`, 'POST', { status: 'rejected' });
     else if (a === 'edit-opp') { editing = oppCache.find((o) => o.id == id) || null; window.scrollTo({ top: 0, behavior: 'smooth' }); return render(); }
     else if (a === 'cancel-edit') { editing = null; return render(); }
     render(a.startsWith('del') ? 'adm.deleted' : 'adm.saved');

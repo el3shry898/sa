@@ -65,7 +65,8 @@ const VIEWS = {
     const opps = await api('/api/sponsor/opportunities');
     return head('dash.sponsor') +
       `<section class="panel"><h2>${t('dash.myOpps')}</h2>` +
-      table([t('common.name'), t('common.type'), t('common.gov')], opps.map((o) => `<tr><td>${esc(pick(o, 'title'))}</td><td>${t('type.' + o.type)}</td><td>${govName(o.governorate)}</td></tr>`)) + `</section>` +
+      table([t('common.name'), t('common.type'), t('common.gov'), t('dash.oppStatus')], opps.map((o) => `<tr><td>${esc(pick(o, 'title'))}</td><td>${t('type.' + o.type)}</td><td>${govName(o.governorate)}</td><td><span class="badge ${o.status}">${t('opp.' + o.status)}</span></td></tr>`)) +
+      `<p class="hint">${t('dash.oppPendingNote')}</p></section>` +
       `<section class="panel"><h2>${t('dash.newOpp')}</h2><form id="opp-form" class="stack">
         <div class="grid2"><label>${t('dash.titleAr')}<input id="t-ar"></label><label>${t('dash.titleEn')}<input id="t-en"></label></div>
         <div class="grid2"><label>${t('opps.type')}<select id="t-type"><option value="scholarship">${t('type.scholarship')}</option><option value="expenses">${t('type.expenses')}</option><option value="books">${t('type.books')}</option></select></label>
