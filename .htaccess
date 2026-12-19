@@ -1,0 +1,23 @@
+# سَنَد — إعدادات الخادم
+# صفحات HTML: منع التخزين المؤقت عشان أي تحديث يظهر بمجرد refresh عادي
+<FilesMatch "\.(html|htm)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </IfModule>
+</FilesMatch>
+
+# ملفات ثابتة (CSS/JS/صور/خطوط): كاش قصير
+<FilesMatch "\.(css|js|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=300"
+  </IfModule>
+</FilesMatch>
+
+# JSON من الـ API مايتخزنش
+<FilesMatch "^index\.php$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-store"
+  </IfModule>
+</FilesMatch>
