@@ -452,7 +452,8 @@ try {
     if (!is_file($file)) fail(404, 'not_found');
     header('Content-Type: ' . ($doc['mime'] ?: 'application/octet-stream'));
     header('Content-Length: ' . filesize($file));
-    header('Content-Disposition: attachment; filename="' . rawurlencode($doc['original_name']) . '"');
+    // العرض جوه المتصفح (صور و PDF) بدل التنزيل
+    header('Content-Disposition: inline; filename="' . rawurlencode($doc['original_name']) . '"');
     header('X-Content-Type-Options: nosniff');
     readfile($file); exit;
   }
@@ -465,7 +466,7 @@ try {
     if (!is_file($file)) fail(404, 'not_found');
     header('Content-Type: ' . ($v['doc_mime'] ?: 'application/octet-stream'));
     header('Content-Length: ' . filesize($file));
-    header('Content-Disposition: attachment; filename="' . rawurlencode($v['doc_name'] ?: 'visit') . '"');
+    header('Content-Disposition: inline; filename="' . rawurlencode($v['doc_name'] ?: 'visit') . '"');
     header('X-Content-Type-Options: nosniff');
     readfile($file); exit;
   }
