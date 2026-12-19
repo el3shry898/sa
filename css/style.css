@@ -80,8 +80,9 @@ button.link { background: none; border: 0; padding: 0; font: inherit; font-weigh
 /* الرئيسية */
 .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 3rem; align-items: center; }
 .hero-photo { position: relative; }
-.hero-photo > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 28px; display: block; }
-.float { position: absolute; inset-inline-start: -2rem; bottom: -1.4rem; display: flex; align-items: center; gap: .9rem; background: #fff; border-radius: 16px; padding: .9rem 1.2rem; box-shadow: 0 14px 34px rgba(20, 38, 75, .18); }
+.hero-photo picture { display: block; }
+.hero-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 32%; border-radius: 28px; display: block; }
+.float { position: static; margin-top: 1.1rem; display: flex; align-items: center; gap: .9rem; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: .9rem 1.2rem; box-shadow: 0 10px 24px rgba(20, 38, 75, .10); }
 .float small { display: block; color: var(--muted); }
 .cta-row { display: flex; gap: .8rem; flex-wrap: wrap; margin-top: 1.4rem; }
 .audience { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line); margin-top: 4rem; }
@@ -183,7 +184,7 @@ select.sm { width: auto; margin: 0; padding: .3rem .5rem; border-radius: 8px; }
   .head-art { order: -1; } .head-art img { max-width: 300px; }
   .hero { padding-top: 2rem; } .page-head { padding: 2rem 0 1.5rem; }
   .section { padding: 2.3rem 0; }
-  .hero-photo { margin-bottom: 1.6rem; } .float { inset-inline-start: .8rem; }
+  .hero-photo { margin-bottom: 1.6rem; }
   .layout-list { padding: 1.5rem 0 2.5rem; gap: 1.2rem; }
   .auth { padding: 2rem 0; } .auth-img { display: none; } .auth .card { padding: 1.6rem; }
   .foot-top, .foot-bottom { flex-direction: column; align-items: flex-start; }
@@ -198,11 +199,13 @@ select.sm { width: auto; margin: 0; padding: .3rem .5rem; border-radius: 8px; }
   .nav { max-height: calc(100vh - 68px); }
   .card { padding: 1.1rem; }
   .cta-row .btn, .demo-row .btn { flex: 1 1 100%; }
-  .float { position: static; margin-top: -2rem; margin-inline: .8rem; }
+  .float { margin-top: 1rem; margin-inline: 0; }
   .stats { grid-template-columns: 1fr 1fr; } .stat b { font-size: 1.6rem; }
   th, td { padding: .55rem .45rem; font-size: .92rem; }
   .row-actions .btn { flex: 1; }
   .paths .path { font-size: 1.1rem; }
   .logo-circle { width: 60px; height: 60px; }
+
+  .hero-photo img { aspect-ratio: 3 / 2; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
