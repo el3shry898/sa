@@ -32,7 +32,7 @@ function renderChrome() {
     <nav class="nav" id="nav">${links}<span class="spacer"></span>${auth}<button class="btn" id="lang" data-i18n="nav.lang"></button></nav></div></header>`;
   document.getElementById('site-footer').innerHTML = `<footer class="site-footer"><div class="wrap">
     <div class="foot-top"><div class="foot-brand"><span class="logo-circle"><img src="img/logo.png" alt="" onerror="this.remove()"></span><span class="brand-name" data-i18n="brand.name"></span></div>
-    <div class="foot-links"><a href="about.html" data-i18n="footer.about"></a><a href="contact.html" data-i18n="footer.contact"></a><a href="login.html#demo" data-i18n="footer.demo"></a></div></div>
+    <div class="foot-links"><a href="about.html" data-i18n="footer.about"></a><a href="contact.html" data-i18n="footer.contact"></a></div></div>
     <p class="muted" data-i18n="brand.tagline"></p><hr><div class="foot-bottom"><span data-i18n="footer.project"></span><span data-i18n="footer.privacy"></span></div></div></footer>`;
   document.getElementById('lang').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
   document.getElementById('burger').onclick = () => document.getElementById('nav').classList.toggle('open');
