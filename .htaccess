@@ -1,3 +1,11 @@
+# إعادة التوجيه من http إلى https
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
 # سَنَد — إعدادات الخادم
 # صفحات HTML: منع التخزين المؤقت عشان أي تحديث يظهر بمجرد refresh عادي
 <FilesMatch "\.(html|htm)$">
