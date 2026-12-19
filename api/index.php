@@ -245,7 +245,7 @@ try {
   }
   if (r('GET', '/requests/mine')) {
     $u = need(['student']);
-    out(rows('SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,o.title_ar,o.title_en,o.type,o.governorate, ' . DOCS_SQL . '
+    out(rows('SELECT r.id,r.status,r.decision_note,r.note,r.full_name,r.birth_date,r.created_at,o.title_ar,o.title_en,o.type,o.governorate, ' . DOCS_SQL . '
       FROM requests r JOIN opportunities o ON o.id=r.opportunity_id WHERE r.student_id=? ORDER BY r.id DESC', [$u['id']]));
   }
 
@@ -331,7 +331,7 @@ try {
   }
   if (r('GET', '/admin/requests')) {
     need(['admin']);
-    out(rows('SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,u.name AS student_name,u.email AS student_email,o.title_ar,o.title_en, ' . DOCS_SQL . ',
+    out(rows('SELECT r.id,r.status,r.decision_note,r.note,r.full_name,r.birth_date,r.created_at,u.name AS student_name,u.email AS student_email,o.title_ar,o.title_en, ' . DOCS_SQL . ',
         (SELECT v.visit_date FROM verifications v WHERE v.request_id=r.id ORDER BY v.id DESC LIMIT 1) AS visit_date,
         (SELECT v.notes FROM verifications v WHERE v.request_id=r.id ORDER BY v.id DESC LIMIT 1) AS notes,
         (SELECT v.id FROM verifications v WHERE v.request_id=r.id AND v.doc_stored IS NOT NULL ORDER BY v.id DESC LIMIT 1) AS visit_doc_id,
@@ -405,9 +405,12 @@ try {
     if (!in_array($st, ['pending', 'visited', 'verified', 'rejected', 'approved', 'declined'], true)) fail(400, 'invalid_input');
     $req = one('SELECT id,student_id,status FROM requests WHERE id=?', [$m[1]]);
     if (!$req) fail(404, 'not_found');
+    $note = clean($body['note'] ?? '', 500);
+    // سبب الرفض إلزامي، والملاحظة عند الموافقة اختيارية
+    if (in_array($st, ['declined', 'rejected'], true) && mb_strlen($note) < 5) fail(400, 'reason_required');
     if ($req['status'] !== $st) {
       $pdo = db(); $pdo->beginTransaction();
-      q('UPDATE requests SET status=? WHERE id=?', [$st, $req['id']]);
+      q('UPDATE requests SET status=?, decision_note=? WHERE id=?', [$st, $note !== '' ? $note : null, $req['id']]);
       if (in_array($st, ['rejected', 'approved', 'declined'], true)) notify((int)$req['student_id'], (int)$req['id'], $st);
       $pdo->commit();
     }
@@ -458,7 +461,7 @@ try {
   // ---------- الإشعارات ----------
   if (r('GET', '/notifications')) {
     $u = need();
-    $items = rows('SELECT n.id,n.kind,n.is_read,n.created_at,r.id AS request_id,r.status,o.title_ar,o.title_en
+    $items = rows('SELECT n.id,n.kind,n.is_read,n.created_at,r.id AS request_id,r.status,r.decision_note,o.title_ar,o.title_en
       FROM notifications n JOIN requests r ON r.id=n.request_id JOIN opportunities o ON o.id=r.opportunity_id
       WHERE n.user_id=? ORDER BY n.id DESC LIMIT 50', [$u['id']]);
     out(['unread' => count_of('SELECT COUNT(*) c FROM notifications WHERE user_id=' . (int)$u['id'] . ' AND is_read=0'), 'items' => $items]);

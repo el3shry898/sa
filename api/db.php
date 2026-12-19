@@ -35,6 +35,8 @@ function upgrade(PDO $p): void {
     $p->exec('ALTER TABLE verifications ADD visit_date DATE NULL AFTER result');
   if (!$p->query("SHOW COLUMNS FROM verifications LIKE 'doc_stored'")->fetch())
     $p->exec('ALTER TABLE verifications ADD doc_name VARCHAR(200) NULL, ADD doc_stored VARCHAR(120) NULL, ADD doc_mime VARCHAR(100) NULL, ADD doc_size INT NULL');
+  if (!$p->query("SHOW COLUMNS FROM requests LIKE 'decision_note'")->fetch())
+    $p->exec('ALTER TABLE requests ADD decision_note TEXT NULL AFTER status');
   if (!$p->query("SHOW TABLES LIKE 'notifications'")->fetch())
     $p->exec("CREATE TABLE notifications (
       id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, request_id INT NOT NULL,
