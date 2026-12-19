@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سَنَد</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/i18n.js"></script>
+</head>
+<body data-page="home" data-title="nav.home">
+<div id="site-header"></div>
+<main>
+
+<section class="hero"><div class="wrap">
+  <div class="hero-grid">
+    <div>
+      <p class="eyebrow" data-i18n="home.eyebrow"></p>
+      <h1 class="big"><span data-i18n="home.h1a"></span><span data-i18n="home.h1b"></span><span class="blue" data-i18n="home.h1c"></span></h1>
+      <p class="lead" data-i18n="home.lead"></p>
+      <div class="cta-row"><a class="btn primary arrow" href="opportunities.html" data-i18n="home.ctaAsk"></a><a class="btn" href="register.html" data-i18n="home.ctaGive"></a></div>
+    </div>
+    <div class="hero-photo"><img src="img/hero.webp" alt="" width="549" height="362">
+      <div class="float"><span class="ico" aria-hidden="true"></span><div><strong data-i18n="home.cardTitle"></strong><small data-i18n="home.cardSub"></small></div><span class="badge verified" data-i18n="home.cardBadge"></span></div></div>
+  </div>
+  <div class="audience">
+    <a class="aud" href="opportunities.html"><span class="ico" aria-hidden="true"></span><div><h3 data-i18n="home.forStudents"></h3><p class="muted" data-i18n="home.forStudentsText"></p></div><i class="go" aria-hidden="true"></i></a>
+    <a class="aud" href="register.html"><span class="ico" aria-hidden="true"></span><div><h3 data-i18n="home.forSponsors"></h3><p class="muted" data-i18n="home.forSponsorsText"></p></div><i class="go" aria-hidden="true"></i></a>
+  </div>
+</div></section>
+
+<section class="section"><div class="wrap two-col top">
+  <div><p class="eyebrow" data-i18n="home.howEyebrow"></p><h2 data-i18n="home.howTitle"></h2><p class="lead" data-i18n="home.howLead"></p><a class="btn arrow" href="about.html" data-i18n="home.howBtn"></a></div>
+  <div class="list-lines">
+    <div class="step"><span class="num">1</span><div><h3 data-i18n="home.s1"></h3><p class="muted" data-i18n="home.s1t"></p></div></div>
+    <div class="step"><span class="num">2</span><div><h3 data-i18n="home.s2"></h3><p class="muted" data-i18n="home.s2t"></p></div></div>
+    <div class="step"><span class="num">3</span><div><h3 data-i18n="home.s3"></h3><p class="muted" data-i18n="home.s3t"></p></div></div>
+  </div>
+</div></section>
+
+<section class="section dark"><div class="wrap two-col">
+  <div><p class="eyebrow" data-i18n="home.pathsEyebrow"></p><h2 data-i18n="home.pathsTitle"></h2><p data-i18n="home.pathsLead"></p></div>
+  <div class="paths">
+    <a class="path" href="opportunities.html"><span class="ico light"></span><span data-i18n="home.p1"></span><i class="go" aria-hidden="true"></i></a>
+    <a class="path" href="opportunities.html"><span class="ico light"></span><span data-i18n="home.p2"></span><i class="go" aria-hidden="true"></i></a>
+    <a class="path" href="opportunities.html"><span class="ico light"></span><span data-i18n="home.p3"></span><i class="go" aria-hidden="true"></i></a>
+  </div>
+</div></section>
+
+<section class="section"><div class="wrap two-col">
+  <div><img class="photo-sm" src="img/home-contact.webp" alt="" width="474" height="274" loading="lazy">
+    <p class="eyebrow" data-i18n="contact.eyebrow"></p><h2 data-i18n="contact.title"></h2><p class="lead" data-i18n="home.contactLead"></p><a class="btn arrow" href="contact.html" data-i18n="home.contactBtn"></a></div>
+  <form class="card contact-form" novalidate>
+  
+  <div class="grid2">
+    <label><span data-i18n="common.name"></span><input name="name" data-i18n-ph="contact.yourName" autocomplete="name"></label>
+    <label><span data-i18n="common.email"></span><input name="email" type="email" placeholder="name@example.com" autocomplete="email"></label>
+  </div>
+  
+  <label><span data-i18n="common.message"></span><textarea name="message" rows="4" data-i18n-ph="contact.write"></textarea></label>
+  <button class="btn primary arrow" data-i18n="common.send"></button>
+  <p class="msg" hidden></p>
+</form>
+</div></section>
+</main>
+<div id="site-footer"></div>
+<script src="js/layout.js"></script>
+<script src="js/pages.js"></script>
+</body>
+</html>

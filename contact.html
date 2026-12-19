@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سَنَد</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/i18n.js"></script>
+</head>
+<body data-page="contact" data-title="nav.contact">
+<div id="site-header"></div>
+<main>
+
+<section class="page-head"><div class="wrap head-grid"><div><p class="eyebrow" data-i18n="contact.eyebrow"></p><h1 data-i18n="contact.title"></h1><p class="lead" data-i18n="contact.lead"></p></div><div class="head-art"><img src="img/contact-help.png" alt="" width="480" height="360"></div></div></section>
+<section class="section"><div class="wrap two-col top">
+  <div><span class="ico" aria-hidden="true"></span><h2 style="margin-top:1rem" data-i18n="contact.faq"></h2>
+    <details><summary data-i18n="faq.q1"></summary><p class="muted" data-i18n="faq.a1"></p></details>
+    <details><summary data-i18n="faq.q2"></summary><p class="muted" data-i18n="faq.a2"></p></details>
+    <details><summary data-i18n="faq.q3"></summary><p class="muted" data-i18n="faq.a3"></p></details>
+  </div>
+  <form class="card contact-form" novalidate>
+  <h2 data-i18n="contact.form"></h2>
+  <div class="grid2">
+    <label><span data-i18n="common.name"></span><input name="name" data-i18n-ph="contact.yourName" autocomplete="name"></label>
+    <label><span data-i18n="common.email"></span><input name="email" type="email" placeholder="name@example.com" autocomplete="email"></label>
+  </div>
+  <label><span data-i18n="contact.subject"></span><select name="subject">
+    <option value="" data-i18n="contact.pick"></option><option data-i18n="contact.s1"></option><option data-i18n="contact.s2"></option><option data-i18n="contact.s3"></option><option data-i18n="contact.s4"></option></select></label>
+  <label><span data-i18n="common.message"></span><textarea name="message" rows="4" data-i18n-ph="contact.write"></textarea></label>
+  <button class="btn primary arrow" data-i18n="common.send"></button>
+  <p class="msg" hidden></p>
+</form>
+</div></section>
+</main>
+<div id="site-footer"></div>
+<script src="js/layout.js"></script>
+<script src="js/pages.js"></script>
+</body>
+</html>

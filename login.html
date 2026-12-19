@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سَنَد</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/i18n.js"></script>
+</head>
+<body data-page="login" data-title="nav.login">
+<div id="site-header"></div>
+<main>
+
+<div class="wrap auth">
+  <div class="auth-img"><img src="img/login-ar.webp" data-src-ar="img/login-ar.webp" data-src-en="img/login-en.webp" alt="" width="760" height="1351"></div>
+  <form class="card" id="login-form" novalidate>
+    <h1 data-i18n="login.title"></h1>
+    <p class="muted" data-i18n="login.note"></p>
+    <label><span data-i18n="common.email"></span><input id="email" type="email" placeholder="name@example.com" autocomplete="email"></label>
+    <label><span data-i18n="login.password"></span><div class="pw"><input id="password" type="password" autocomplete="current-password"><button type="button" class="eye" aria-label="show / hide"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
+    <p class="hint" data-i18n="login.hint"></p>
+    <label><span data-i18n="login.role"></span><select id="role">
+      <option value="student" data-i18n="role.student"></option><option value="sponsor" data-i18n="role.sponsor"></option>
+      <option value="investigator" data-i18n="role.investigator"></option><option value="admin" data-i18n="role.admin"></option></select></label>
+    <button class="btn primary arrow" data-i18n="login.submit"></button>
+    <p class="msg" id="msg" hidden></p>
+    <p class="alt"><span class="muted" data-i18n="login.first"></span> <a class="ulink" href="register.html" data-i18n="nav.register"></a></p>
+  </form>
+</div>
+<!-- أزرار الحسابات التجريبية: امسح الـ section ده قبل النشر الفعلي -->
+<section class="wrap" id="demo" style="padding-bottom:3rem">
+  <h2 data-i18n="demo.title"></h2><p class="muted" data-i18n="demo.text"></p>
+  <div class="demo-row">
+    <button class="btn" data-demo="student" data-i18n="role.student"></button><button class="btn" data-demo="sponsor" data-i18n="role.sponsor"></button>
+    <button class="btn" data-demo="investigator" data-i18n="role.investigator"></button><button class="btn" data-demo="admin" data-i18n="role.admin"></button>
+  </div>
+</section>
+</main>
+<div id="site-footer"></div>
+<script src="js/layout.js"></script>
+<script src="js/pages.js"></script>
+</body>
+</html>

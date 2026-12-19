@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سَنَد</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/i18n.js"></script>
+</head>
+<body data-page="opps" data-title="nav.opps">
+<div id="site-header"></div>
+<main>
+
+<section class="page-head"><div class="wrap head-grid"><div><p class="eyebrow" data-i18n="opps.eyebrow"></p><h1 data-i18n="opps.title"></h1><p class="lead" data-i18n="opps.lead"></p></div><div class="head-art"><img class="rounded" src="img/support.webp" alt="" width="1000" height="848"></div></div></section>
+<div class="wrap layout-list">
+  <aside class="card"><h3 data-i18n="opps.filter"></h3>
+    <label><span data-i18n="opps.type"></span><select id="f-type"><option value="" data-i18n="common.allTypes"></option><option value="scholarship" data-i18n="type.scholarship"></option><option value="expenses" data-i18n="type.expenses"></option><option value="books" data-i18n="type.books"></option></select></label>
+    <label><span data-i18n="common.gov"></span><select id="f-gov" data-govs="all"></select></label>
+    <button class="link" id="reset" data-i18n="common.reset"></button>
+  </aside>
+  <div>
+    <p class="count"><span data-i18n="common.count"></span> <span id="count">0</span></p>
+    <p class="msg" id="msg" hidden></p>
+    <div id="list"></div>
+  </div>
+</div>
+</main>
+<div id="site-footer"></div>
+<script src="js/layout.js"></script>
+<script src="js/pages.js"></script>
+</body>
+</html>
