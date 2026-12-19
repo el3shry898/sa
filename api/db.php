@@ -5,8 +5,11 @@ function db(): PDO {
   if ($pdo) return $pdo;
   $c = require __DIR__ . '/config.php';
   $opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-  $root = new PDO("mysql:host={$c['host']};charset=utf8mb4", $c['user'], $c['pass'], $opts);
-  $root->exec("CREATE DATABASE IF NOT EXISTS `{$c['name']}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+  // على الاستضافة المشتركة القاعدة بتتعمل من لوحة التحكم، والمستخدم غالبًا مش معاه صلاحية CREATE DATABASE
+  try {
+    $root = new PDO("mysql:host={$c['host']};charset=utf8mb4", $c['user'], $c['pass'], $opts);
+    $root->exec("CREATE DATABASE IF NOT EXISTS `{$c['name']}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+  } catch (Throwable $e) { /* القاعدة موجودة بالفعل */ }
   $pdo = new PDO("mysql:host={$c['host']};dbname={$c['name']};charset=utf8mb4", $c['user'], $c['pass'], $opts);
   if (!$pdo->query("SHOW TABLES LIKE 'users'")->fetch()) install($pdo);
   // ترقية: لو القاعدة اتعملت قبل كده من غير عمود is_read

@@ -7,6 +7,10 @@ require __DIR__ . '/db.php';
 
 const TYPES = ['scholarship', 'expenses', 'books'];
 
+// حساب المالك: محدش غير المالك نفسه يقدر يغيّر دوره أو يعيد تعيين كلمة مروره، ومحدش يقدر يحذفه
+const OWNER_EMAIL = 'el3shry80@gmail.com';
+function is_owner(?array $row): bool { return !empty($row['email']) && strcasecmp($row['email'], OWNER_EMAIL) === 0; }
+
 // ---------- أدوات مساعدة ----------
 function out($data, int $code = 200): void { http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; }
 function fail(int $code, string $key): void { out(['error' => $key], $code); }
@@ -230,7 +234,9 @@ try {
   }
   if (r('POST', '/admin/users/(\d+)', $m)) { // تغيير الدور أو إعادة تعيين كلمة المرور
     $me = need(['admin']); $id = (int)$m[1];
-    if (!one('SELECT 1 FROM users WHERE id=?', [$id])) fail(404, 'not_found');
+    $target = one('SELECT id,email FROM users WHERE id=?', [$id]);
+    if (!$target) fail(404, 'not_found');
+    if (is_owner($target) && !is_owner(one('SELECT id,email FROM users WHERE id=?', [$me['id']]))) fail(403, 'owner_protected');
     if (isset($body['role'])) {
       if (!in_array($body['role'], ['student', 'sponsor', 'investigator', 'admin'], true)) fail(400, 'invalid_input');
       if ($id === $me['id'] && $body['role'] !== 'admin') fail(400, 'self_demote');
@@ -244,8 +250,10 @@ try {
   }
   if (r('DELETE', '/admin/users/(\d+)', $m)) {
     $me = need(['admin']); $id = (int)$m[1];
+    $target = one('SELECT id,email FROM users WHERE id=?', [$id]);
+    if (!$target) fail(404, 'not_found');
+    if (is_owner($target)) fail(403, 'owner_protected');
     if ($id === $me['id']) fail(400, 'self_delete');
-    if (!one('SELECT 1 FROM users WHERE id=?', [$id])) fail(404, 'not_found');
     if (one('SELECT 1 FROM verifications WHERE investigator_id=?', [$id])) fail(409, 'in_use');
     $pdo = db(); $pdo->beginTransaction();
     q('DELETE FROM verifications WHERE request_id IN (SELECT id FROM requests WHERE student_id=?)', [$id]);
