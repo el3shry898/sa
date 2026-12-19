@@ -6,6 +6,13 @@ async function api(url, method = 'GET', body) {
   if (!res.ok) { const e = new Error(data.error || 'server'); e.key = data.error || 'server'; throw e; }
   return data;
 }
+async function apiForm(url, form) {
+  url = url.replace(/^\/?api\//, 'api/index.php/');
+  const res = await fetch(url, { method: 'POST', body: form });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error || 'server'); e.key = data.error || 'server'; throw e; }
+  return data;
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function showMsg(el, key, ok) { el.textContent = t(key); el.className = 'msg ' + (ok ? 'ok' : 'err'); el.hidden = false; }
 let ME = null;

@@ -27,14 +27,38 @@ function initOpps() {
   document.addEventListener('langchange', draw);
   $('f-type').onchange = $('f-gov').onchange = load;
   $('reset').onclick = () => { $('f-type').value = ''; $('f-gov').value = ''; load(); };
-  $('list').onclick = async (e) => {
+  $('list').onclick = (e) => {
     const id = e.target.dataset.id; if (!id) return;
     if (!ME || ME.role !== 'student') return showMsg($('msg'), 'opps.needStudent', false);
-    const note = prompt(t('opps.noteAsk')); if (note === null) return;
-    try { await api('/api/requests', 'POST', { opportunity_id: +id, note }); showMsg($('msg'), 'opps.applied', true); }
-    catch (er) { showMsg($('msg'), errKey(er), false); }
+    openApply(id, e.target.closest('article'));
+  };
+  $('a-cancel').onclick = () => { $('apply-modal').hidden = true; };
+  $('apply-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('opportunity_id', $('apply-form').dataset.opp);
+    fd.append('full_name', $('a-name').value);
+    fd.append('birth_date', $('a-dob').value);
+    fd.append('note', $('a-reason').value);
+    [...$('a-docs').files].forEach((f) => fd.append('documents[]', f));
+    try {
+      await apiForm('/api/requests', fd);
+      $('apply-form').reset();
+      $('apply-modal').hidden = true;
+      showMsg($('msg'), 'opps.applied', true);
+    } catch (er) { showMsg($('a-msg'), errKey(er), false); }
   };
   load();
+}
+
+function openApply(id, card) {
+  const m = $('apply-modal');
+  $('a-opp').textContent = card ? card.querySelector('h3').textContent : '';
+  $('apply-form').dataset.opp = id;
+  if (!$('a-name').value) $('a-name').value = (ME && ME.name) || '';
+  $('a-msg').hidden = true;
+  m.hidden = false;
+  applyLang();
 }
 
 // ---------- التبادل ----------

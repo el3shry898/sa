@@ -13,6 +13,7 @@ const table = (heads, rows) => rows.length
 const govOpts = (sel) => GOVS.map((g) => `<option value="${g[0]}" ${g[0] === sel ? 'selected' : ''}>${g[LANG === 'ar' ? 1 : 2]}</option>`).join('');
 const roleOpts = (sel) => ['student', 'sponsor', 'investigator', 'admin'].map((r) => `<option value="${r}" ${r === sel ? 'selected' : ''}>${t('role.' + r)}</option>`).join('');
 const btn = (act, id, label, cls = '') => `<button class="btn sm ${cls}" data-act="${act}" data-id="${id}">${label}</button>`;
+const docLinks = (v) => (v ? String(v).split('|').map((x) => { const i = x.indexOf(':'); return `<a class="ulink" href="api/index.php/documents/${x.slice(0, i)}" target="_blank" rel="noopener">${esc(x.slice(i + 1))}</a>`; }).join('<br>') : `<span class="muted">${t('dash.noDocs')}</span>`);
 const delBtn = (act, id) => btn(act, id, t('common.delete'), 'danger');
 
 const VIEWS = {
@@ -23,8 +24,8 @@ const VIEWS = {
 
   async requests() {
     const rows = await api('/api/admin/requests');
-    return `<div class="panel"><h2>${t('adm.tab.requests')}</h2>` + table([t('dash.studentCol'), t('nav.opps'), t('common.date'), t('common.status'), ''],
-      rows.map((r) => `<tr><td>${esc(r.student_name)}</td><td>${esc(pick(r, 'title'))}</td><td>${fmtDate(r.created_at)}</td>
+    return `<div class="panel"><h2>${t('adm.tab.requests')}</h2>` + table([t('dash.studentCol'), t('nav.opps'), t('dash.docs'), t('common.date'), t('common.status'), ''],
+      rows.map((r) => `<tr><td>${esc(r.full_name || r.student_name)}${r.birth_date ? `<br><small class="muted">${esc(r.birth_date)}</small>` : ''}</td><td>${esc(pick(r, 'title'))}</td><td>${docLinks(r.docs)}</td><td>${fmtDate(r.created_at)}</td>
         <td>${badge(r.status)}<br><select class="sm" data-act="status" data-id="${r.id}">${STATUSES.map((x) => `<option value="${x}" ${x === r.status ? 'selected' : ''}>${t('status.' + x)}</option>`).join('')}</select></td>
         <td>${delBtn('del-req', r.id)}</td></tr>`)) + '</div>';
   },
