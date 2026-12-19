@@ -31,6 +31,10 @@ function upgrade(PDO $p): void {
       original_name VARCHAR(200) NOT NULL, stored_name VARCHAR(120) NOT NULL, mime VARCHAR(100) NOT NULL,
       size INT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (request_id) REFERENCES requests(id)) $t");
+  if (!$p->query("SHOW COLUMNS FROM verifications LIKE 'visit_date'")->fetch())
+    $p->exec('ALTER TABLE verifications ADD visit_date DATE NULL AFTER result');
+  if (!$p->query("SHOW COLUMNS FROM verifications LIKE 'doc_stored'")->fetch())
+    $p->exec('ALTER TABLE verifications ADD doc_name VARCHAR(200) NULL, ADD doc_stored VARCHAR(120) NULL, ADD doc_mime VARCHAR(100) NULL, ADD doc_size INT NULL');
   if (!$p->query("SHOW TABLES LIKE 'notifications'")->fetch())
     $p->exec("CREATE TABLE notifications (
       id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, request_id INT NOT NULL,

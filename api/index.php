@@ -101,6 +101,9 @@ function drop_request_documents(array $requestIds): void {
   $docs = rows("SELECT id,stored_name FROM request_documents WHERE request_id IN ($in)");
   $dir = upload_root();
   foreach ($docs as $d) { $f = $dir . '/' . $d['stored_name']; if (is_file($f)) @unlink($f); }
+  // مستندات الزيارات الميدانية كمان
+  $vdocs = rows("SELECT doc_stored FROM verifications WHERE request_id IN ($in) AND doc_stored IS NOT NULL");
+  foreach ($vdocs as $v) { $f = $dir . '/' . $v['doc_stored']; if (is_file($f)) @unlink($f); }
   q("DELETE FROM request_documents WHERE request_id IN ($in)");
   q("DELETE FROM notifications WHERE request_id IN ($in)");
 }
@@ -250,21 +253,42 @@ try {
   if (r('GET', '/investigator/requests')) {
     $u = need(['investigator']);
     out(rows("SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,u.name AS student_name,u.email AS student_email,o.title_ar,o.title_en,o.governorate, " . DOCS_SQL . ",
-        (SELECT notes FROM verifications v WHERE v.request_id=r.id ORDER BY v.id DESC LIMIT 1) AS notes
+        v.id AS visit_id, v.visit_date, v.notes, (v.doc_stored IS NOT NULL) AS has_doc
       FROM requests r JOIN users u ON u.id=r.student_id JOIN opportunities o ON o.id=r.opportunity_id
+      LEFT JOIN verifications v ON v.id=(SELECT MAX(v2.id) FROM verifications v2 WHERE v2.request_id=r.id)
       WHERE r.status='pending' OR r.id IN (SELECT request_id FROM verifications WHERE investigator_id=?)
       ORDER BY (r.status='pending') DESC, r.id DESC", [$u['id']]));
   }
-  if (r('POST', '/requests/(\d+)/verify', $m)) {
+  // الزيارة الميدانية: المستعلم يسجل تاريخ الزيارة وملاحظاتها ومستندًا اختياريًا — القرار للإدارة
+  $visitRoute = r('POST', '/requests/(\d+)/visit', $m);
+  $legacyRoute = $visitRoute ? false : r('POST', '/requests/(\d+)/verify', $m);
+  if ($visitRoute || $legacyRoute) {
     $u = need(['investigator']); $req = one('SELECT * FROM requests WHERE id=?', [$m[1]]);
     if (!$req) fail(404, 'not_found');
-    $result = $body['result'] ?? '';
-    if ($req['status'] !== 'pending' || !in_array($result, ['verified', 'rejected'], true)) fail(400, 'invalid_input');
+    if (!in_array($req['status'], ['pending', 'visited'], true)) fail(400, 'invalid_input');
+    $today = new DateTime('today');
+    $visitDate = trim((string)($body['visit_date'] ?? ''));
+    if ($visitDate === '' && $legacyRoute) $visitDate = $today->format('Y-m-d');
+    $d = DateTime::createFromFormat('Y-m-d', $visitDate);
+    if (!$d || $d->format('Y-m-d') !== $visitDate) fail(400, 'invalid_visit_date');
+    $d->setTime(0, 0, 0);
+    if ($d > $today) fail(400, 'invalid_visit_date');
+    $notes = clean($body['notes'] ?? '', 1000);
+    if (mb_strlen($notes) < 10) fail(400, 'invalid_visit_notes');
+    $files = files_from_request();
+    if (count($files) > 1) fail(400, 'too_many_documents');
+    $doc = $files ? check_document($files[0]) : null;
     $pdo = db(); $pdo->beginTransaction();
-    q('INSERT INTO verifications (request_id,investigator_id,result,notes) VALUES (?,?,?,?)', [$req['id'], $u['id'], $result, clean($body['notes'] ?? '', 600)]);
-    q('UPDATE requests SET status=? WHERE id=?', [$result, $req['id']]);
-    if ($result === 'rejected') notify((int)$req['student_id'], (int)$req['id'], 'rejected');
-    $pdo->commit(); out(['ok' => true]);
+    q('INSERT INTO verifications (request_id,investigator_id,result,visit_date,notes) VALUES (?,?,?,?,?)',
+      [$req['id'], $u['id'], 'visited', $visitDate, $notes]);
+    $vid = (int)$pdo->lastInsertId();
+    if ($doc) {
+      $stored = bin2hex(random_bytes(16)) . '.' . $doc['ext'];
+      if (!@move_uploaded_file($files[0]['tmp_name'], upload_root() . '/' . $stored)) { $pdo->rollBack(); fail(500, 'upload_failed'); }
+      q('UPDATE verifications SET doc_name=?,doc_stored=?,doc_mime=?,doc_size=? WHERE id=?', [$doc['name'], $stored, $doc['mime'], $doc['size'], $vid]);
+    }
+    q('UPDATE requests SET status=? WHERE id=?', ['visited', $req['id']]);
+    $pdo->commit(); out(['ok' => true, 'visit_id' => $vid]);
   }
 
   // ---------- الجهة الداعمة ----------
@@ -276,16 +300,7 @@ try {
       FROM requests r JOIN users u ON u.id=r.student_id JOIN opportunities o ON o.id=r.opportunity_id
       WHERE o.sponsor_id=? AND r.status IN ('verified','approved','declined') ORDER BY r.id DESC", [$u['id']]));
   }
-  if (r('POST', '/requests/(\d+)/decision', $m)) {
-    $u = need(['sponsor']);
-    $req = one('SELECT r.* FROM requests r JOIN opportunities o ON o.id=r.opportunity_id WHERE r.id=? AND o.sponsor_id=?', [$m[1], $u['id']]);
-    if (!$req) fail(404, 'not_found');
-    $d = $body['decision'] ?? '';
-    if ($req['status'] !== 'verified' || !in_array($d, ['approved', 'declined'], true)) fail(400, 'invalid_input');
-    q('UPDATE requests SET status=? WHERE id=?', [$d, $req['id']]);
-    notify((int)$req['student_id'], (int)$req['id'], $d);
-    out(['ok' => true]);
-  }
+  // القرار بقى للإدارة فقط: الجهة الداعمة تضيف الفرص ولا تعتمد الطلبات
 
   // ---------- الإدارة ----------
   if (r('GET', '/admin/stats')) {
@@ -297,6 +312,7 @@ try {
       'opportunities' => count_of('SELECT COUNT(*) c FROM opportunities'),
       'requests' => count_of('SELECT COUNT(*) c FROM requests'),
       'pending' => count_of("SELECT COUNT(*) c FROM requests WHERE status='pending'"),
+      'visited' => count_of("SELECT COUNT(*) c FROM requests WHERE status='visited'"),
       'approved' => count_of("SELECT COUNT(*) c FROM requests WHERE status='approved'"),
       'messages' => count_of('SELECT COUNT(*) c FROM messages'),
       'unread' => count_of('SELECT COUNT(*) c FROM messages WHERE is_read=0'),
@@ -315,7 +331,11 @@ try {
   }
   if (r('GET', '/admin/requests')) {
     need(['admin']);
-    out(rows('SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,u.name AS student_name,o.title_ar,o.title_en, ' . DOCS_SQL . '
+    out(rows('SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,u.name AS student_name,u.email AS student_email,o.title_ar,o.title_en, ' . DOCS_SQL . ',
+        (SELECT v.visit_date FROM verifications v WHERE v.request_id=r.id ORDER BY v.id DESC LIMIT 1) AS visit_date,
+        (SELECT v.notes FROM verifications v WHERE v.request_id=r.id ORDER BY v.id DESC LIMIT 1) AS notes,
+        (SELECT v.id FROM verifications v WHERE v.request_id=r.id AND v.doc_stored IS NOT NULL ORDER BY v.id DESC LIMIT 1) AS visit_doc_id,
+        (SELECT i.name FROM verifications v JOIN users i ON i.id=v.investigator_id WHERE v.request_id=r.id ORDER BY v.id DESC LIMIT 1) AS investigator_name
       FROM requests r JOIN users u ON u.id=r.student_id JOIN opportunities o ON o.id=r.opportunity_id ORDER BY r.id DESC'));
   }
   if (r('GET', '/admin/messages')) { need(['admin']); out(rows('SELECT * FROM messages ORDER BY id DESC')); }
@@ -381,8 +401,17 @@ try {
   }
   if (r('POST', '/admin/requests/(\d+)/status', $m)) {
     need(['admin']);
-    if (!in_array($body['status'] ?? '', ['pending', 'verified', 'rejected', 'approved', 'declined'], true)) fail(400, 'invalid_input');
-    q('UPDATE requests SET status=? WHERE id=?', [$body['status'], $m[1]]); out(['ok' => true]);
+    $st = $body['status'] ?? '';
+    if (!in_array($st, ['pending', 'visited', 'verified', 'rejected', 'approved', 'declined'], true)) fail(400, 'invalid_input');
+    $req = one('SELECT id,student_id,status FROM requests WHERE id=?', [$m[1]]);
+    if (!$req) fail(404, 'not_found');
+    if ($req['status'] !== $st) {
+      $pdo = db(); $pdo->beginTransaction();
+      q('UPDATE requests SET status=? WHERE id=?', [$st, $req['id']]);
+      if (in_array($st, ['rejected', 'approved', 'declined'], true)) notify((int)$req['student_id'], (int)$req['id'], $st);
+      $pdo->commit();
+    }
+    out(['ok' => true]);
   }
   if (r('DELETE', '/admin/requests/(\d+)', $m)) {
     need(['admin']); $pdo = db(); $pdo->beginTransaction();
@@ -409,6 +438,19 @@ try {
     header('Content-Type: ' . ($doc['mime'] ?: 'application/octet-stream'));
     header('Content-Length: ' . filesize($file));
     header('Content-Disposition: attachment; filename="' . rawurlencode($doc['original_name']) . '"');
+    header('X-Content-Type-Options: nosniff');
+    readfile($file); exit;
+  }
+  if (r('GET', '/visit-documents/(\d+)', $m)) {
+    $u = need();
+    $v = one('SELECT * FROM verifications WHERE id=?', [(int)$m[1]]);
+    if (!$v || !$v['doc_stored']) fail(404, 'not_found');
+    if ($u['role'] !== 'admin' && !($u['role'] === 'investigator' && (int)$v['investigator_id'] === (int)$u['id'])) fail(403, 'forbidden');
+    $file = upload_root() . '/' . $v['doc_stored'];
+    if (!is_file($file)) fail(404, 'not_found');
+    header('Content-Type: ' . ($v['doc_mime'] ?: 'application/octet-stream'));
+    header('Content-Length: ' . filesize($file));
+    header('Content-Disposition: attachment; filename="' . rawurlencode($v['doc_name'] ?: 'visit') . '"');
     header('X-Content-Type-Options: nosniff');
     readfile($file); exit;
   }
