@@ -31,8 +31,8 @@ const VIEWS = {
           : `<span class="muted">${t('dash.awaitVisit')}</span>`;
         const statuses = STATUSES.includes(r.status) ? STATUSES : STATUSES.concat([r.status]);
         const decide = (r.status === 'visited' || r.status === 'pending')
-          ? `<div class="row-actions"><button class="btn primary sm" data-act="decide" data-id="${r.id}" data-r="approved">${t('dash.approve')}</button><button class="btn danger sm" data-act="decide" data-id="${r.id}" data-r="declined">${t('dash.decline')}</button></div>`
-          : '';
+          ? `<input class="note" id="dn${r.id}" placeholder="${t('adm.reasonPlaceholder')}"><div class="row-actions"><button class="btn primary sm" data-act="decide" data-id="${r.id}" data-r="approved">${t('dash.approve')}</button><button class="btn danger sm" data-act="decide" data-id="${r.id}" data-r="declined">${t('dash.decline')}</button></div>`
+          : (r.decision_note ? `<small class="muted">${esc(r.decision_note)}</small>` : '');
         return `<tr><td>${esc(r.full_name || r.student_name)}${r.birth_date ? `<br><small class="muted">${esc(r.birth_date)}</small>` : ''}</td><td>${esc(pick(r, 'title'))}</td><td>${docLinks(r.docs)}</td><td>${visit}</td><td>${fmtDate(r.created_at)}</td>
           <td>${badge(r.status)}<br><select class="sm" data-act="status" data-id="${r.id}">${statuses.map((x) => `<option value="${x}" ${x === r.status ? 'selected' : ''}>${t('status.' + x)}</option>`).join('')}</select></td>
           <td>${decide}${delBtn('del-req', r.id)}</td></tr>`;
@@ -97,8 +97,13 @@ async function act(el) {
   const id = el.dataset.id, a = el.dataset.act;
   const sure = () => confirm(t('adm.confirmDel'));
   try {
-    if (a === 'status') await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.value });
-    else if (a === 'decide') await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.dataset.r });
+    if (a === 'status') await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.value, note: (document.getElementById('dn' + id) || {}).value || '' });
+    else if (a === 'decide') {
+      const noteEl = document.getElementById('dn' + id);
+      const note = noteEl ? noteEl.value : '';
+      if (el.dataset.r !== 'approved' && String(note).trim().length < 5) { alert(t('adm.reasonRequired')); if (noteEl) noteEl.focus(); return; }
+      await api(`/api/admin/requests/${id}/status`, 'POST', { status: el.dataset.r, note: note });
+    }
     else if (a === 'role') await api(`/api/admin/users/${id}`, 'POST', { role: el.value });
     else if (a === 'reset-pw') { const pw = prompt(t('adm.newPw')); if (!pw) return; await api(`/api/admin/users/${id}`, 'POST', { password: pw }); }
     else if (a === 'del-user') { if (!sure()) return; await api(`/api/admin/users/${id}`, 'DELETE'); }

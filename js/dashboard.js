@@ -19,6 +19,7 @@ const VIEWS = {
     const items = notes.items.length
       ? notes.items.map((n) => `<div class="card" style="padding:.6rem .9rem;margin-bottom:.5rem;${n.is_read ? '' : 'border-inline-start:4px solid #2563eb'}">
           <p style="margin:0">${t('notif.' + n.kind)} <b>${esc(pick(n, 'title'))}</b>${n.is_read ? '' : ` <span class="tag">${t('notif.unread')}</span>`}</p>
+          ${n.decision_note ? `<p style="margin:.2rem 0 0"><small><b>${t('notif.reason')}</b> ${esc(n.decision_note)}</small></p>` : ''}
           <small class="muted">${fmtDate(n.created_at)}</small></div>`).join('')
       : `<p class="muted">${t('notif.empty')}</p>`;
     const mark = notes.unread ? `<p><button class="btn sm" data-act="notif-read">${t('notif.markRead')} (${notes.unread})</button></p>` : '';
@@ -26,7 +27,7 @@ const VIEWS = {
       `<section class="panel"><h2>${t('notif.title')}</h2>${mark}${items}</section>` +
       `<section class="panel"><h2>${t('dash.myRequests')}</h2>` +
       table([t('nav.opps'), t('common.gov'), t('dash.docs'), t('common.date'), t('common.status')],
-        rows.map((r) => `<tr><td>${esc(pick(r, 'title'))}</td><td>${govName(r.governorate)}</td><td>${docLinks(r.docs)}</td><td>${fmtDate(r.created_at)}</td><td>${badge(r.status)}</td></tr>`)) +
+        rows.map((r) => `<tr><td>${esc(pick(r, 'title'))}</td><td>${govName(r.governorate)}</td><td>${docLinks(r.docs)}</td><td>${fmtDate(r.created_at)}</td><td>${badge(r.status)}${r.decision_note ? `<br><small class="muted">${t('notif.reason')} ${esc(r.decision_note)}</small>` : ''}</td></tr>`)) +
       `<p><a class="btn primary" href="opportunities.html">${t('dash.browse')}</a></p></section>`;
   },
 
