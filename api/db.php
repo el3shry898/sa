@@ -14,7 +14,29 @@ function db(): PDO {
   if (!$pdo->query("SHOW TABLES LIKE 'users'")->fetch()) install($pdo);
   // ترقية: لو القاعدة اتعملت قبل كده من غير عمود is_read
   if (!$pdo->query("SHOW COLUMNS FROM messages LIKE 'is_read'")->fetch()) $pdo->exec('ALTER TABLE messages ADD is_read TINYINT(1) NOT NULL DEFAULT 0');
+  upgrade($pdo);
   return $pdo;
+}
+
+// ترقية القاعدة: بيانات الطلب الكاملة + مرفقات الإثبات + الإشعارات
+function upgrade(PDO $p): void {
+  $t = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+  if (!$p->query("SHOW COLUMNS FROM requests LIKE 'full_name'")->fetch())
+    $p->exec('ALTER TABLE requests ADD full_name VARCHAR(100) NULL AFTER student_id');
+  if (!$p->query("SHOW COLUMNS FROM requests LIKE 'birth_date'")->fetch())
+    $p->exec('ALTER TABLE requests ADD birth_date DATE NULL AFTER full_name');
+  if (!$p->query("SHOW TABLES LIKE 'request_documents'")->fetch())
+    $p->exec("CREATE TABLE request_documents (
+      id INT AUTO_INCREMENT PRIMARY KEY, request_id INT NOT NULL, user_id INT NOT NULL,
+      original_name VARCHAR(200) NOT NULL, stored_name VARCHAR(120) NOT NULL, mime VARCHAR(100) NOT NULL,
+      size INT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (request_id) REFERENCES requests(id)) $t");
+  if (!$p->query("SHOW TABLES LIKE 'notifications'")->fetch())
+    $p->exec("CREATE TABLE notifications (
+      id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, request_id INT NOT NULL,
+      kind VARCHAR(20) NOT NULL, is_read TINYINT(1) NOT NULL DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id), FOREIGN KEY (request_id) REFERENCES requests(id)) $t");
 }
 
 function install(PDO $p): void {

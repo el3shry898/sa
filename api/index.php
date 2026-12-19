@@ -33,6 +33,80 @@ function login_as(array $row): void {
   $_SESSION['user'] = ['id' => (int)$row['id'], 'name' => $row['name'], 'role' => $row['role']];
 }
 function public_user(array $r): array { return ['id' => (int)$r['id'], 'name' => $r['name'], 'email' => $r['email'], 'role' => $r['role']]; }
+// ---------- مرفقات الإثبات ----------
+const DOC_EXT = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+const MAX_DOC_SIZE = 5242880; // 5 ميجا للملف
+const MAX_DOCS = 5;
+
+function upload_root(): string {
+  // الملفات بتتخزن جوه مجلد الموقع لكن محمي بـ .htaccess، والوصول ليها بيتم بس من نقطة التحميل بعد التحقق
+  $dir = dirname(__DIR__) . '/sanad_files';
+  if (!is_dir($dir)) @mkdir($dir, 0700, true);
+  $ht = $dir . '/.htaccess';
+  if (!is_file($ht)) @file_put_contents($ht, "Require all denied\nDeny from all\n");
+  if (!is_file($dir . '/index.html')) @file_put_contents($dir . '/index.html', '');
+  return $dir;
+}
+
+function files_from_request(): array {
+  $f = $_FILES['documents'] ?? null;
+  if (!$f) return [];
+  if (!is_array($f['name'])) return ($f['error'] === UPLOAD_ERR_NO_FILE) ? [] : [$f];
+  $out = [];
+  foreach ($f['name'] as $i => $name) {
+    if (($f['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+    $out[] = ['name' => $name, 'tmp_name' => $f['tmp_name'][$i], 'size' => $f['size'][$i], 'error' => $f['error'][$i]];
+  }
+  return $out;
+}
+
+function check_document(array $f): array {
+  if (($f['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) fail(400, 'invalid_document');
+  if (!is_uploaded_file($f['tmp_name'])) fail(400, 'invalid_document');
+  $size = (int)$f['size'];
+  if ($size <= 0 || $size > MAX_DOC_SIZE) fail(400, 'document_too_large');
+  $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+  if (!isset(DOC_EXT[$ext])) fail(400, 'invalid_document');
+  $mime = DOC_EXT[$ext];
+  if (function_exists('finfo_open')) {
+    $fi = finfo_open(FILEINFO_MIME_TYPE);
+    $real = $fi ? finfo_file($fi, $f['tmp_name']) : '';
+    if ($fi) finfo_close($fi);
+    if ($real && !in_array($real, array_values(DOC_EXT), true)) fail(400, 'invalid_document');
+    if ($real) $mime = $real;
+  }
+  return ['ext' => $ext, 'mime' => $mime, 'size' => $size, 'name' => mb_substr(basename((string)$f['name']), 0, 200)];
+}
+
+// ---------- الإشعارات ----------
+function notify(int $userId, int $requestId, string $kind): void {
+  q('INSERT INTO notifications (user_id,request_id,kind) VALUES (?,?,?)', [$userId, $requestId, $kind]);
+}
+
+// ---------- صلاحية الوصول لطلب ----------
+function can_see_request(array $u, int $requestId): array {
+  $req = one('SELECT r.*, o.sponsor_id FROM requests r JOIN opportunities o ON o.id=r.opportunity_id WHERE r.id=?', [$requestId]);
+  if (!$req) fail(404, 'not_found');
+  $ok = $u['role'] === 'admin'
+    || ($u['role'] === 'student' && (int)$req['student_id'] === (int)$u['id'])
+    || $u['role'] === 'investigator'
+    || ($u['role'] === 'sponsor' && (int)$req['sponsor_id'] === (int)$u['id']);
+  if (!$ok) fail(403, 'forbidden');
+  return $req;
+}
+
+function drop_request_documents(array $requestIds): void {
+  if (!$requestIds) return;
+  $in = implode(',', array_map('intval', $requestIds));
+  $docs = rows("SELECT id,stored_name FROM request_documents WHERE request_id IN ($in)");
+  $dir = upload_root();
+  foreach ($docs as $d) { $f = $dir . '/' . $d['stored_name']; if (is_file($f)) @unlink($f); }
+  q("DELETE FROM request_documents WHERE request_id IN ($in)");
+  q("DELETE FROM notifications WHERE request_id IN ($in)");
+}
+
+const DOCS_SQL = "(SELECT GROUP_CONCAT(CONCAT(d.id,':',REPLACE(REPLACE(d.original_name,'|','-'),':','-')) SEPARATOR '|') FROM request_documents d WHERE d.request_id=r.id) AS docs";
+
 function with_ints(array $list, array $keys = ['id', 'user_id']): array {
   foreach ($list as &$r) foreach ($keys as $k) if (isset($r[$k])) $r[$k] = (int)$r[$k];
   return $list;
@@ -40,6 +114,8 @@ function with_ints(array $list, array $keys = ['id', 'user_id']): array {
 
 // ---------- قراءة الطلب ----------
 $body = json_decode(file_get_contents('php://input'), true) ?: [];
+// الطلبات اللي فيها مرفقات بتيجي multipart، فبنقرا الحقول من $_POST
+if (!empty($_POST)) $body = array_merge($body, $_POST);
 $method = $_SERVER['REQUEST_METHOD'];
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $pos = strpos($uri, 'index.php');
@@ -128,19 +204,52 @@ try {
     $opp = one('SELECT id FROM opportunities WHERE id=?', [(int)($body['opportunity_id'] ?? 0)]);
     if (!$opp) fail(404, 'not_found');
     if (one('SELECT 1 FROM requests WHERE student_id=? AND opportunity_id=?', [$u['id'], $opp['id']])) fail(409, 'duplicate');
-    q('INSERT INTO requests (student_id,opportunity_id,note) VALUES (?,?,?)', [$u['id'], $opp['id'], clean($body['note'] ?? '', 600)]);
-    out(['id' => (int)db()->lastInsertId()]);
+
+    // البيانات الأساسية — كلها مطلوبة
+    $full = clean($body['full_name'] ?? '', 100);
+    if (mb_strlen($full) < 3) fail(400, 'invalid_name');
+    $dobRaw = trim((string)($body['birth_date'] ?? ''));
+    $dob = DateTime::createFromFormat('Y-m-d', $dobRaw);
+    if (!$dob || $dob->format('Y-m-d') !== $dobRaw) fail(400, 'invalid_birth_date');
+    $today = new DateTime('today');
+    $age = (int)$dob->diff($today)->y;
+    if ($dob > $today || $age < 10 || $age > 100) fail(400, 'invalid_birth_date');
+    $reason = clean($body['note'] ?? '', 1000);
+    if (mb_strlen($reason) < 10) fail(400, 'invalid_reason');
+
+    // مستندات الإثبات — مطلوبة
+    $files = files_from_request();
+    if (count($files) < 1) fail(400, 'documents_required');
+    if (count($files) > MAX_DOCS) fail(400, 'too_many_documents');
+    $checked = [];
+    foreach ($files as $f) $checked[] = check_document($f);
+
+    $pdo = db(); $pdo->beginTransaction();
+    q('INSERT INTO requests (student_id,full_name,birth_date,opportunity_id,note) VALUES (?,?,?,?,?)',
+      [$u['id'], $full, $dobRaw, $opp['id'], $reason]);
+    $rid = (int)$pdo->lastInsertId();
+    $dir = upload_root();
+    $saved = 0;
+    foreach ($checked as $i => $c) {
+      $stored = bin2hex(random_bytes(16)) . '.' . $c['ext'];
+      if (!@move_uploaded_file($files[$i]['tmp_name'], $dir . '/' . $stored)) { $pdo->rollBack(); fail(500, 'upload_failed'); }
+      q('INSERT INTO request_documents (request_id,user_id,original_name,stored_name,mime,size) VALUES (?,?,?,?,?,?)',
+        [$rid, $u['id'], $c['name'], $stored, $c['mime'], $c['size']]);
+      $saved++;
+    }
+    $pdo->commit();
+    out(['id' => $rid, 'documents' => $saved]);
   }
   if (r('GET', '/requests/mine')) {
     $u = need(['student']);
-    out(rows('SELECT r.id,r.status,r.note,r.created_at,o.title_ar,o.title_en,o.type,o.governorate
+    out(rows('SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,o.title_ar,o.title_en,o.type,o.governorate, ' . DOCS_SQL . '
       FROM requests r JOIN opportunities o ON o.id=r.opportunity_id WHERE r.student_id=? ORDER BY r.id DESC', [$u['id']]));
   }
 
   // ---------- المستعلم الميداني ----------
   if (r('GET', '/investigator/requests')) {
     $u = need(['investigator']);
-    out(rows("SELECT r.id,r.status,r.note,r.created_at,u.name AS student_name,u.email AS student_email,o.title_ar,o.title_en,o.governorate,
+    out(rows("SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,u.name AS student_name,u.email AS student_email,o.title_ar,o.title_en,o.governorate, " . DOCS_SQL . ",
         (SELECT notes FROM verifications v WHERE v.request_id=r.id ORDER BY v.id DESC LIMIT 1) AS notes
       FROM requests r JOIN users u ON u.id=r.student_id JOIN opportunities o ON o.id=r.opportunity_id
       WHERE r.status='pending' OR r.id IN (SELECT request_id FROM verifications WHERE investigator_id=?)
@@ -154,6 +263,7 @@ try {
     $pdo = db(); $pdo->beginTransaction();
     q('INSERT INTO verifications (request_id,investigator_id,result,notes) VALUES (?,?,?,?)', [$req['id'], $u['id'], $result, clean($body['notes'] ?? '', 600)]);
     q('UPDATE requests SET status=? WHERE id=?', [$result, $req['id']]);
+    if ($result === 'rejected') notify((int)$req['student_id'], (int)$req['id'], 'rejected');
     $pdo->commit(); out(['ok' => true]);
   }
 
@@ -161,7 +271,7 @@ try {
   if (r('GET', '/sponsor/opportunities')) { $u = need(['sponsor']); out(rows('SELECT * FROM opportunities WHERE sponsor_id=? ORDER BY id DESC', [$u['id']])); }
   if (r('GET', '/sponsor/requests')) {
     $u = need(['sponsor']);
-    out(rows("SELECT r.id,r.status,r.note,r.created_at,u.name AS student_name,o.title_ar,o.title_en,o.governorate,
+    out(rows("SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,u.name AS student_name,o.title_ar,o.title_en,o.governorate, " . DOCS_SQL . ",
         (SELECT notes FROM verifications v WHERE v.request_id=r.id ORDER BY v.id DESC LIMIT 1) AS notes
       FROM requests r JOIN users u ON u.id=r.student_id JOIN opportunities o ON o.id=r.opportunity_id
       WHERE o.sponsor_id=? AND r.status IN ('verified','approved','declined') ORDER BY r.id DESC", [$u['id']]));
@@ -172,7 +282,9 @@ try {
     if (!$req) fail(404, 'not_found');
     $d = $body['decision'] ?? '';
     if ($req['status'] !== 'verified' || !in_array($d, ['approved', 'declined'], true)) fail(400, 'invalid_input');
-    q('UPDATE requests SET status=? WHERE id=?', [$d, $req['id']]); out(['ok' => true]);
+    q('UPDATE requests SET status=? WHERE id=?', [$d, $req['id']]);
+    notify((int)$req['student_id'], (int)$req['id'], $d);
+    out(['ok' => true]);
   }
 
   // ---------- الإدارة ----------
@@ -203,7 +315,7 @@ try {
   }
   if (r('GET', '/admin/requests')) {
     need(['admin']);
-    out(rows('SELECT r.id,r.status,r.created_at,u.name AS student_name,o.title_ar,o.title_en
+    out(rows('SELECT r.id,r.status,r.note,r.full_name,r.birth_date,r.created_at,u.name AS student_name,o.title_ar,o.title_en, ' . DOCS_SQL . '
       FROM requests r JOIN users u ON u.id=r.student_id JOIN opportunities o ON o.id=r.opportunity_id ORDER BY r.id DESC'));
   }
   if (r('GET', '/admin/messages')) { need(['admin']); out(rows('SELECT * FROM messages ORDER BY id DESC')); }
@@ -227,6 +339,8 @@ try {
   }
   if (r('DELETE', '/admin/opportunities/(\d+)', $m)) {
     need(['admin']); $pdo = db(); $pdo->beginTransaction();
+    $reqIds = array_column(rows('SELECT id FROM requests WHERE opportunity_id=?', [$m[1]]), 'id');
+    if ($reqIds) drop_request_documents($reqIds);
     q('DELETE FROM verifications WHERE request_id IN (SELECT id FROM requests WHERE opportunity_id=?)', [$m[1]]);
     q('DELETE FROM requests WHERE opportunity_id=?', [$m[1]]);
     q('DELETE FROM opportunities WHERE id=?', [$m[1]]);
@@ -256,6 +370,8 @@ try {
     if ($id === $me['id']) fail(400, 'self_delete');
     if (one('SELECT 1 FROM verifications WHERE investigator_id=?', [$id])) fail(409, 'in_use');
     $pdo = db(); $pdo->beginTransaction();
+    $reqIds = array_column(rows('SELECT id FROM requests WHERE student_id=?', [$id]), 'id');
+    if ($reqIds) drop_request_documents($reqIds);
     q('DELETE FROM verifications WHERE request_id IN (SELECT id FROM requests WHERE student_id=?)', [$id]);
     q('DELETE FROM requests WHERE student_id=?', [$id]);
     q('DELETE FROM exchange_offers WHERE user_id=?', [$id]);
@@ -270,11 +386,46 @@ try {
   }
   if (r('DELETE', '/admin/requests/(\d+)', $m)) {
     need(['admin']); $pdo = db(); $pdo->beginTransaction();
+    drop_request_documents([(int)$m[1]]);
     q('DELETE FROM verifications WHERE request_id=?', [$m[1]]); q('DELETE FROM requests WHERE id=?', [$m[1]]);
     $pdo->commit(); out(['ok' => true]);
   }
   if (r('POST', '/admin/messages/(\d+)/read', $m)) { need(['admin']); q('UPDATE messages SET is_read=1 WHERE id=?', [$m[1]]); out(['ok' => true]); }
   if (r('DELETE', '/admin/messages/(\d+)', $m)) { need(['admin']); q('DELETE FROM messages WHERE id=?', [$m[1]]); out(['ok' => true]); }
+
+  // ---------- مستندات الإثبات ----------
+  if (r('GET', '/requests/(\d+)/documents', $m)) {
+    $u = need();
+    can_see_request($u, (int)$m[1]);
+    out(rows('SELECT id,original_name,mime,size,created_at FROM request_documents WHERE request_id=? ORDER BY id', [(int)$m[1]]));
+  }
+  if (r('GET', '/documents/(\d+)', $m)) {
+    $u = need();
+    $doc = one('SELECT * FROM request_documents WHERE id=?', [(int)$m[1]]);
+    if (!$doc) fail(404, 'not_found');
+    can_see_request($u, (int)$doc['request_id']);
+    $file = upload_root() . '/' . $doc['stored_name'];
+    if (!is_file($file)) fail(404, 'not_found');
+    header('Content-Type: ' . ($doc['mime'] ?: 'application/octet-stream'));
+    header('Content-Length: ' . filesize($file));
+    header('Content-Disposition: attachment; filename="' . rawurlencode($doc['original_name']) . '"');
+    header('X-Content-Type-Options: nosniff');
+    readfile($file); exit;
+  }
+
+  // ---------- الإشعارات ----------
+  if (r('GET', '/notifications')) {
+    $u = need();
+    $items = rows('SELECT n.id,n.kind,n.is_read,n.created_at,r.id AS request_id,r.status,o.title_ar,o.title_en
+      FROM notifications n JOIN requests r ON r.id=n.request_id JOIN opportunities o ON o.id=r.opportunity_id
+      WHERE n.user_id=? ORDER BY n.id DESC LIMIT 50', [$u['id']]);
+    out(['unread' => count_of('SELECT COUNT(*) c FROM notifications WHERE user_id=' . (int)$u['id'] . ' AND is_read=0'), 'items' => $items]);
+  }
+  if (r('POST', '/notifications/read')) {
+    $u = need();
+    q('UPDATE notifications SET is_read=1 WHERE user_id=? AND is_read=0', [$u['id']]);
+    out(['ok' => true]);
+  }
 
   fail(404, 'not_found');
 } catch (Throwable $e) {
