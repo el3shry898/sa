@@ -37,6 +37,9 @@ function upgrade(PDO $p): void {
     $p->exec('ALTER TABLE verifications ADD doc_name VARCHAR(200) NULL, ADD doc_stored VARCHAR(120) NULL, ADD doc_mime VARCHAR(100) NULL, ADD doc_size INT NULL');
   if (!$p->query("SHOW COLUMNS FROM requests LIKE 'decision_note'")->fetch())
     $p->exec('ALTER TABLE requests ADD decision_note TEXT NULL AFTER status');
+  // موافقة الإدارة على الفرص: الفرص الموجودة بتتسجل معتمدة تلقائيًا
+  if (!$p->query("SHOW COLUMNS FROM opportunities LIKE 'status'")->fetch())
+    $p->exec("ALTER TABLE opportunities ADD status VARCHAR(20) NOT NULL DEFAULT 'approved' AFTER governorate");
   if (!$p->query("SHOW TABLES LIKE 'notifications'")->fetch())
     $p->exec("CREATE TABLE notifications (
       id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, request_id INT NOT NULL,

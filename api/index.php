@@ -155,7 +155,8 @@ try {
 
   // ---------- فرص الدعم ----------
   if (r('GET', '/opportunities')) {
-    $sql = 'SELECT o.*, u.name AS sponsor_name FROM opportunities o LEFT JOIN users u ON u.id=o.sponsor_id WHERE 1=1'; $args = [];
+    // الطلاب والزوار بيشوفوا الفرص المعتمدة بس
+    $sql = "SELECT o.*, u.name AS sponsor_name FROM opportunities o LEFT JOIN users u ON u.id=o.sponsor_id WHERE o.status='approved'"; $args = [];
     if (!empty($_GET['type'])) { $sql .= ' AND o.type=?'; $args[] = $_GET['type']; }
     if (!empty($_GET['gov'])) { $sql .= ' AND o.governorate=?'; $args[] = $_GET['gov']; }
     out(with_ints(rows($sql . ' ORDER BY o.id DESC', $args)));
@@ -166,9 +167,11 @@ try {
     $da = clean($body['desc_ar'] ?? '', 600); $de = clean($body['desc_en'] ?? '', 600);
     $gov = clean($body['governorate'] ?? '', 40);
     if ((!$ta && !$te) || !in_array($body['type'] ?? '', TYPES, true) || !$gov) fail(400, 'invalid_input');
-    q('INSERT INTO opportunities (title_ar,title_en,desc_ar,desc_en,type,governorate,sponsor_id) VALUES (?,?,?,?,?,?,?)',
-      [$ta ?: $te, $te ?: $ta, $da ?: $de, $de ?: $da, $body['type'], $gov, $u['id']]);
-    out(['id' => (int)db()->lastInsertId()]);
+    // فرص الجهات الداعمة بتحتاج موافقة الإدارة، وفرص الإدارة بتتنشر على طول
+    $status = $u['role'] === 'admin' ? 'approved' : 'pending';
+    q('INSERT INTO opportunities (title_ar,title_en,desc_ar,desc_en,type,governorate,status,sponsor_id) VALUES (?,?,?,?,?,?,?,?)',
+      [$ta ?: $te, $te ?: $ta, $da ?: $de, $de ?: $da, $body['type'], $gov, $status, $u['id']]);
+    out(['id' => (int)db()->lastInsertId(), 'status' => $status]);
   }
 
   // ---------- تبادل الكتب والأدوات ----------
@@ -204,8 +207,8 @@ try {
   // ---------- الطالب ----------
   if (r('POST', '/requests')) {
     $u = need(['student']);
-    $opp = one('SELECT id FROM opportunities WHERE id=?', [(int)($body['opportunity_id'] ?? 0)]);
-    if (!$opp) fail(404, 'not_found');
+    $opp = one('SELECT id,status FROM opportunities WHERE id=?', [(int)($body['opportunity_id'] ?? 0)]);
+    if (!$opp || $opp['status'] !== 'approved') fail(404, 'not_found');
     if (one('SELECT 1 FROM requests WHERE student_id=? AND opportunity_id=?', [$u['id'], $opp['id']])) fail(409, 'duplicate');
 
     // البيانات الأساسية — كلها مطلوبة
@@ -309,7 +312,8 @@ try {
       'students' => count_of("SELECT COUNT(*) c FROM users WHERE role='student'"),
       'sponsors' => count_of("SELECT COUNT(*) c FROM users WHERE role='sponsor'"),
       'investigators' => count_of("SELECT COUNT(*) c FROM users WHERE role='investigator'"),
-      'opportunities' => count_of('SELECT COUNT(*) c FROM opportunities'),
+      'opportunities' => count_of("SELECT COUNT(*) c FROM opportunities WHERE status='approved'"),
+      'pendingOpps' => count_of("SELECT COUNT(*) c FROM opportunities WHERE status='pending'"),
       'requests' => count_of('SELECT COUNT(*) c FROM requests'),
       'pending' => count_of("SELECT COUNT(*) c FROM requests WHERE status='pending'"),
       'visited' => count_of("SELECT COUNT(*) c FROM requests WHERE status='visited'"),
@@ -355,6 +359,14 @@ try {
     if ((!$ta && !$te) || !in_array($body['type'] ?? '', TYPES, true) || !$gov) fail(400, 'invalid_input');
     q('UPDATE opportunities SET title_ar=?,title_en=?,desc_ar=?,desc_en=?,type=?,governorate=? WHERE id=?',
       [$ta ?: $te, $te ?: $ta, $da ?: $de, $de ?: $da, $body['type'], $gov, $m[1]]);
+    out(['ok' => true]);
+  }
+  if (r('POST', '/admin/opportunities/(\d+)/status', $m)) {
+    need(['admin']);
+    $st = $body['status'] ?? '';
+    if (!in_array($st, ['approved', 'rejected', 'pending'], true)) fail(400, 'invalid_input');
+    if (!one('SELECT 1 FROM opportunities WHERE id=?', [$m[1]])) fail(404, 'not_found');
+    q('UPDATE opportunities SET status=? WHERE id=?', [$st, (int)$m[1]]);
     out(['ok' => true]);
   }
   if (r('DELETE', '/admin/opportunities/(\d+)', $m)) {
