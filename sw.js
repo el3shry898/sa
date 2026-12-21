@@ -1,7 +1,7 @@
 // سَنَد — service worker
 // الصفحات: شبكة أولاً (ومفيش نسخة قديمة بتتقدم لو النت شغال)، ولو مفيش نت بنرجّع آخر نسخة أو رسالة قصيرة.
 // الملفات الثابتة (CSS/JS/صور): كاش سريع مع تحديث في الخلفية.
-const VERSION = 'sanad-v1';
+const VERSION = 'sanad-v2';
 const PAGES = VERSION + '-pages';
 const STATIC = VERSION + '-static';
 
@@ -50,16 +50,18 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (/\.(css|js|png|jpe?g|webp|gif|svg|ico|woff2?)$/.test(url.pathname)) {
+    // شبكة أولاً: أي تحديث بيوصل من أول تحميل، والكاش بس لو مفيش نت
     event.respondWith((async () => {
       const cache = await caches.open(STATIC);
-      const hit = await cache.match(req);
-      if (hit) {
-        fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
-        return hit;
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      } catch (e) {
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        throw e;
       }
-      const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone());
-      return res;
     })());
   }
 });
