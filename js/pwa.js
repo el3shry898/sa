@@ -14,6 +14,23 @@
 
   var deferred = null;
 
+  // فحص نسخة البناء: لو السيرفر عنده نسخة أحدث من اللي في الصفحة، نعمل ريفريش واحد بس
+  (function () {
+    var BUILD = '20261221c';
+    try {
+      fetch('build.txt?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (t) {
+          t = (t || '').trim();
+          if (!t || t === BUILD) return;
+          var key = 'sanad-build-' + t;
+          try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+          location.reload();
+        })
+        .catch(function () {});
+    } catch (e) {}
+  })();
+
   function hideInstall() {
     var btns = document.querySelectorAll('[data-install]');
     for (var i = 0; i < btns.length; i++) btns[i].style.display = 'none';
