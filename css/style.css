@@ -33,9 +33,9 @@ p { margin: 0 0 1rem; }
 .nav a.active { color: var(--blue); border-color: var(--gold); }
 .spacer { flex: 1; }
 /* زرار تحميل التطبيق: في الناف بار على الديسكتوب، وجنب ☰ على الموبايل */
-.bar-install { display: none; }
+.bar .bar-install { display: none; }
 @media (max-width: 1100px) {
-  .bar-install { display: inline-flex; margin-inline-start: auto; padding: .4rem .7rem; font-size: .82rem; border-radius: 9px; }
+  .bar .bar-install { display: inline-flex; margin-inline-start: auto; padding: .4rem .7rem; font-size: .82rem; border-radius: 9px; }
   .nav [data-install] { display: none; }
 }
 .burger { display: none; background: none; border: 0; font-size: 1.7rem; margin-inline-start: auto; cursor: pointer; color: var(--navy); }
