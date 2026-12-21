@@ -7,7 +7,12 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219g">
+<link rel="stylesheet" href="css/style.css?v=a339b4a9">
+<style>
+/* سَنَد — قفل تخطيط بطاقة الهيرو: البطاقة تفضل تحت الصورة ومش بتدخل عليها، مهما كان كاش الـCSS قديم */
+.hero .hero-photo > .float { position: static !important; inset: auto !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important; transform: none !important; margin: 1.1rem 0 0 !important; }
+@media (max-width: 520px) { .hero .hero-photo > .float { margin: 1rem 0 0 !important; } }
+</style>
 <script src="js/i18n.js?v=20261219f"></script>
 </head>
 <body data-page="home" data-title="nav.home">
