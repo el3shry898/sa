@@ -20,6 +20,7 @@
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferred = e;
+    try { document.documentElement.setAttribute('data-pwa-ready', '1'); } catch (err) {}
   });
   window.addEventListener('appinstalled', function () { deferred = null; hideInstall(); });
 
@@ -44,18 +45,38 @@
     window.__sanadHintT = setTimeout(function () { box.className = 'sanad-install-hint'; }, 14000);
   }
 
+  var iv = null;
+
+  function doPrompt() {
+    var d = deferred;
+    deferred = null;
+    if (!d) return;
+    d.prompt();
+    if (d.userChoice) d.userChoice.then(function () { hideInstall(); }).catch(function () {});
+  }
+
+  function labelOf(btn, text) {
+    var span = btn.querySelector('span[data-label]');
+    if (span) span.textContent = text;
+  }
+
   document.addEventListener('click', function (e) {
     var btn = e.target && e.target.closest ? e.target.closest('[data-install]') : null;
     if (!btn) return;
     e.preventDefault();
-    if (deferred) {
-      var d = deferred;
-      deferred = null;
-      d.prompt();
-      if (d.userChoice) d.userChoice.then(function () { hideInstall(); }).catch(function () {});
-      return;
-    }
-    showHint(btn);
+    if (deferred) { doPrompt(); return; }
+    if (iv) return;
+    // مفيش حدث تثبيت لسه: بنستنى ٤ ثواني — كروم كتير بيبعت الحدث بعد الدوسة نفسها
+    var original = btn.textContent;
+    btn.textContent = (function () { try { if (typeof t === 'function') { var w = t('nav.installWait'); if (w && w !== 'nav.installWait') return w; } } catch (err) {} return 'بنجهّز التثبيت…'; })();
+    var t0 = Date.now();
+    iv = setInterval(function () {
+      if (deferred) { clearInterval(iv); iv = null; btn.textContent = original; doPrompt(); return; }
+      if (Date.now() - t0 > 4000) {
+        clearInterval(iv); iv = null; btn.textContent = original;
+        showHint(btn);
+      }
+    }, 150);
   });
 
   // ستايل التلميح بيتحقن من هنا عشان ملف الستايل ميتلمسش تاني
