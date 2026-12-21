@@ -1,8 +1,14 @@
 // سَنَد — تسجيل الـservice worker + زرار «تحميل تطبيق سند» في الناف بار
 (function () {
   if ('serviceWorker' in navigator) {
+    // إعادة محاولة: بعض الاستضافات بترد على أول طلب للـsw.js بصفحة تحدي بدل الملف
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      var n = 0;
+      (function go() {
+        navigator.serviceWorker.register('sw.js').catch(function () {
+          if (++n < 5) setTimeout(go, n * 2000);
+        });
+      })();
     });
   }
 
