@@ -28,8 +28,9 @@ function renderChrome() {
     : `<a href="login.html" class="${page === 'login' ? 'active' : ''}" data-i18n="nav.login"></a><a href="register.html" class="btn primary" data-i18n="nav.register"></a>`;
   document.getElementById('site-header').innerHTML = `<header class="site-header"><div class="wrap bar">
     <a href="index.html" class="brand"><img src="img/logo.png" alt="" onerror="this.remove()"><span class="brand-name" data-i18n="brand.name"></span></a>
+    <button class="btn sm bar-install" type="button" data-install data-i18n="nav.install"></button>
     <button class="burger" id="burger" aria-label="menu">☰</button>
-    <nav class="nav" id="nav">${links}<span class="spacer"></span>${auth}<button class="btn" id="lang" data-i18n="nav.lang"></button></nav></div></header>`;
+    <nav class="nav" id="nav">${links}<span class="spacer"></span>${auth}<button class="btn ghost" type="button" data-install data-i18n="nav.install"></button><button class="btn" id="lang" data-i18n="nav.lang"></button></nav></div></header>`;
   document.getElementById('site-footer').innerHTML = `<footer class="site-footer"><div class="wrap">
     <div class="foot-top"><div class="foot-brand"><span class="logo-circle"><img src="img/logo.png" alt="" onerror="this.remove()"></span><span class="brand-name" data-i18n="brand.name"></span></div>
     <div class="foot-links"><a href="about.html" data-i18n="footer.about"></a><a href="contact.html" data-i18n="footer.contact"></a></div></div>

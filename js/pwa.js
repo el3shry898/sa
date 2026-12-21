@@ -1,6 +1,68 @@
-// تسجيل الـservice worker — بيخلي الموقع قابل للتثبيت كتطبيق على الموبايل
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+// سَنَد — تسجيل الـservice worker + زرار «تحميل تطبيق سند» في الناف بار
+(function () {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
+  var deferred = null;
+
+  function hideInstall() {
+    var btns = document.querySelectorAll('[data-install]');
+    for (var i = 0; i < btns.length; i++) btns[i].style.display = 'none';
+  }
+
+  try {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) hideInstall();
+  } catch (e) {}
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
   });
-}
+  window.addEventListener('appinstalled', function () { deferred = null; hideInstall(); });
+
+  function hintText() {
+    try { if (typeof t === 'function') { var s = t('nav.installHint'); if (s && s !== 'nav.installHint') return s; } } catch (e) {}
+    return 'التثبيت من قايمة المتصفح: افتح ⋮ فوق يمين ← «تثبيت التطبيق»، ولو مش موجودة اختار «إضافة إلى الشاشة الرئيسية».';
+  }
+
+  function showHint(btn) {
+    var box = document.getElementById('sanad-install-hint');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'sanad-install-hint';
+      document.body.appendChild(box);
+    }
+    box.textContent = hintText();
+    box.className = 'sanad-install-hint show';
+    var r = btn.getBoundingClientRect();
+    var top = Math.min(window.innerHeight - 120, r.bottom + 8);
+    box.style.top = Math.max(8, top) + 'px';
+    clearTimeout(window.__sanadHintT);
+    window.__sanadHintT = setTimeout(function () { box.className = 'sanad-install-hint'; }, 14000);
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-install]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    if (deferred) {
+      var d = deferred;
+      deferred = null;
+      d.prompt();
+      if (d.userChoice) d.userChoice.then(function () { hideInstall(); }).catch(function () {});
+      return;
+    }
+    showHint(btn);
+  });
+
+  // ستايل التلميح بيتحقن من هنا عشان ملف الستايل ميتلمسش تاني
+  var st = document.createElement('style');
+  st.textContent = '.sanad-install-hint{position:fixed;left:50%;transform:translateX(-50%);z-index:9999;'
+    + 'max-width:min(340px,calc(100vw - 24px));background:#fff;color:#14264b;border:1px solid #d6e0f0;'
+    + 'border-radius:12px;padding:10px 14px;font-family:Cairo,system-ui,sans-serif;font-size:.85rem;'
+    + 'line-height:1.75;box-shadow:0 10px 26px rgba(20,38,75,.18);display:none}.sanad-install-hint.show{display:block}';
+  document.head.appendChild(st);
+})();

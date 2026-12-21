@@ -14,6 +14,8 @@ const DICT = {
   ar: {
     'nav.home':'الرئيسية','nav.about':'عن المنصة','nav.opps':'فرص الدعم','nav.exchange':'تبادل الكتب','nav.contact':'تواصل معنا',
     'nav.login':'تسجيل الدخول','nav.register':'إنشاء حساب','nav.lang':'English','nav.dashboard':'لوحتي','nav.logout':'تسجيل الخروج',
+    'nav.install':'تحميل تطبيق سند',
+    'nav.installHint':'التثبيت من قايمة المتصفح: افتح ⋮ فوق يمين ← «تثبيت التطبيق»، ولو مش موجودة اختار «إضافة إلى الشاشة الرئيسية».',
     'brand.tagline':'منصة الرعاية الاجتماعية للطلاب','footer.about':'عن المنصة','footer.contact':'تواصل معنا','footer.demo':'لوحات الأدوار التجريبية',
     'footer.project':'سَنَد · مشروع تخرج','footer.privacy':'خصوصية بيانات الطلاب',
     'common.all':'الكل','common.allTypes':'كل الأنواع','common.allGovs':'كل المحافظات','common.reset':'إعادة ضبط الفلاتر','common.count':'عدد النتائج:',
@@ -91,6 +93,8 @@ const DICT = {
   en: {
     'nav.home':'Home','nav.about':'About','nav.opps':'Support','nav.exchange':'Book Exchange','nav.contact':'Contact',
     'nav.login':'Log in','nav.register':'Create account','nav.lang':'العربية','nav.dashboard':'My dashboard','nav.logout':'Log out',
+    'nav.install':'Get the Sanaad app',
+    'nav.installHint':'To install: open the browser menu (⋮), then "Install app" (or "Add to Home screen").',
     'brand.tagline':'Student social care platform','footer.about':'About','footer.contact':'Contact','footer.demo':'Demo role dashboards',
     'footer.project':'Sanad · Graduation project','footer.privacy':'Student data privacy',
     'common.all':'All','common.allTypes':'All types','common.allGovs':'All governorates','common.reset':'Reset filters','common.count':'Results:',
